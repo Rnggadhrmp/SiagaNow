@@ -2,6 +2,7 @@
 
 return [
     'demo_mode' => (bool) env('SIAGANOW_DEMO_MODE', true),
+    'demo_fixture' => (bool) env('SIAGANOW_DEMO_FIXTURE', false),
     // BMKG forecast is issued by village/kelurahan code (adm4), not an exact address.
     'bmkg_adm4' => env('SIAGANOW_BMKG_ADM4', '13.71.01.1001'),
 
@@ -29,45 +30,6 @@ return [
         'events' => 20,
         'affected_people' => 1020,
         'source' => 'Data latihan, bukan statistik kejadian aktual',
-    ],
-
-    'demo_campaigns' => [
-        [
-            'id' => 'demo-campaign-flood-padang',
-            'title' => 'Paket Kesiapsiagaan Banjir',
-            'location' => 'Padang, Sumatera Barat (contoh)',
-            'description' => 'Contoh rencana pengadaan tas siaga, lampu darurat, dan perlengkapan air bersih untuk demonstrasi tampilan.',
-            'organizer' => 'Penyelenggara simulasi SiagaNow',
-            'target' => 50000000,
-            'collected' => 15000000,
-            'period_start' => '2026-10-01',
-            'period_end' => '2026-12-31',
-            'illustration' => 'flood',
-        ],
-        [
-            'id' => 'demo-campaign-evacuation-kit',
-            'title' => 'Perlengkapan Evakuasi Keluarga',
-            'location' => 'Sumatera Barat (contoh)',
-            'description' => 'Contoh rencana paket kebutuhan dasar: peluit, senter, kotak P3K, dan tas dokumen untuk latihan antarmuka.',
-            'organizer' => 'Penyelenggara simulasi SiagaNow',
-            'target' => 80000000,
-            'collected' => 24000000,
-            'period_start' => '2026-10-15',
-            'period_end' => '2027-01-31',
-            'illustration' => 'kit',
-        ],
-        [
-            'id' => 'demo-campaign-landslide-kit',
-            'title' => 'Paket Tanggap Tanah Longsor',
-            'location' => 'Sumatera Barat (contoh)',
-            'description' => 'Contoh daftar perlengkapan logistik awal dan kebersihan untuk memperlihatkan rencana program, bukan penyaluran nyata.',
-            'organizer' => 'Penyelenggara simulasi SiagaNow',
-            'target' => 60000000,
-            'collected' => 18000000,
-            'period_start' => '2026-10-20',
-            'period_end' => '2027-02-28',
-            'illustration' => 'landslide',
-        ],
     ],
 
     'demo_news' => [
@@ -123,6 +85,7 @@ return [
             'capacity' => 120,
             'status' => 'simulation',
             'source' => 'Data Simulasi SiagaNow',
+            'image_path' => 'images/shelters/shelter-beta.jpg',
             'is_simulated' => true,
         ],
         [
@@ -134,6 +97,7 @@ return [
             'capacity' => 80,
             'status' => 'simulation',
             'source' => 'Data Simulasi SiagaNow',
+            'image_path' => 'images/shelters/shelter-alfa.jpg',
             'is_simulated' => true,
         ],
         [
@@ -145,6 +109,7 @@ return [
             'capacity' => 60,
             'status' => 'simulation',
             'source' => 'Data Simulasi SiagaNow',
+            'image_path' => 'images/shelters/shelter-gamma.jpg',
             'is_simulated' => true,
         ],
     ],

@@ -9,7 +9,9 @@ use App\Services\AdminAuditLogger;
 use App\Services\FloodDetectionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AiMonitoringController extends Controller
@@ -58,16 +60,28 @@ class AiMonitoringController extends Controller
     public function verifyDetection(Request $request, AiDetection $detection, AdminAuditLogger $audit): RedirectResponse
     {
         $data = $request->validate(['verification_status' => ['required', Rule::in(['verified', 'rejected'])]]);
-        if ($detection->risk_status === 'unknown') {
-            return back()->withErrors(['verification_status' => 'Hasil Unknown tidak dapat diverifikasi sebagai keadaan Normal atau Bahaya.']);
-        }
+        DB::transaction(function () use ($detection, $request, $data, $audit): void {
+            $current = $detection->newQuery()->lockForUpdate()->findOrFail($detection->getKey());
+            if ($current->risk_status === 'unknown') {
+                throw ValidationException::withMessages(['verification_status' => 'Hasil Unknown tidak dapat diverifikasi sebagai keadaan Normal atau Bahaya.']);
+            }
+            if ($current->verification_status === $data['verification_status']) {
+                return;
+            }
 
-        $detection->update([
-            'verification_status' => $data['verification_status'],
-            'verified_by' => $request->user()->id,
-            'verified_at' => now(),
-        ]);
-        $audit->record($request, 'ai.detection_reviewed', 'Status verifikasi hasil observasi AI diperbarui.', $detection, ['verification_status' => $detection->verification_status]);
+            $previous = $current->verification_status;
+            if (! $current->update([
+                'verification_status' => $data['verification_status'],
+                'verified_by' => $request->user()->id,
+                'verified_at' => now(),
+            ])) {
+                throw new \RuntimeException('Observation review could not be persisted.');
+            }
+            $audit->record($request, 'ai.detection_reviewed', 'Status verifikasi hasil observasi AI diperbarui.', $current, [
+                'previous_verification_status' => $previous,
+                'verification_status' => $current->verification_status,
+            ], requirePersisted: true);
+        });
 
         return back()->with('success', 'Status verifikasi hasil observasi dicatat.');
     }

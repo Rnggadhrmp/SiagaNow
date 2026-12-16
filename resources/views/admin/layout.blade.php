@@ -1,62 +1,196 @@
 <!doctype html>
 <html lang="id">
 <head>
+    @include('partials.favicons')
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin') · SiagaNow</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ asset('css/siaganow-admin.css') }}">
+    <script src="{{ asset('js/admin-dither-canvas.js') }}" defer></script>
     <style>
-        :root{--green:#075c49;--deep:#064638;--main:#0b795d;--mint:#d9f0e5;--pale:#eff8f2;--cream:#f6f7ed;--ink:#123d35;--muted:#648078;--line:#d8e8de;--danger:#a83237;--gold:#805b13}
-        *{box-sizing:border-box}body{margin:0;background:#f4f8f3;color:var(--ink);font:14px/1.6 'Poppins',sans-serif}a{color:var(--green)}button,input,select,textarea{font:inherit}button,a{ -webkit-tap-highlight-color:transparent }
-        .admin-shell{min-height:100vh}.admin-sidebar{position:fixed;inset:0 auto 0 0;width:254px;background:var(--deep);color:#e9f6ef;padding:20px 15px;display:flex;flex-direction:column;z-index:20;overflow:auto}.admin-brand{display:flex;align-items:center;gap:11px;color:white;text-decoration:none;padding:7px 9px 22px;border-bottom:1px solid rgba(255,255,255,.16)}.admin-brand img{width:43px;height:43px;object-fit:contain;border-radius:12px;background:white}.admin-brand b{display:block;font-size:17px;letter-spacing:-.3px}.admin-brand small{color:#c7e1d4;font-size:11px}.nav-caption{margin:21px 10px 8px;color:#a8cbb9;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}.admin-nav{display:grid;gap:4px}.admin-nav a{min-height:43px;display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;color:#e1f0e8;text-decoration:none;font-size:13px}.admin-nav a:hover,.admin-nav a[aria-current=page]{background:#1a6753;color:white}.nav-icon{width:20px;text-align:center;font-size:16px}.sidebar-footer{margin-top:auto;padding:18px 8px 2px;color:#bbd5c8;font-size:11px}.admin-main{margin-left:254px;min-width:0}.admin-topbar{height:70px;padding:0 clamp(18px,3vw,38px);display:flex;align-items:center;justify-content:space-between;gap:15px;background:#fbfdf9;border-bottom:1px solid var(--line)}.admin-topbar h1{margin:0;font-size:17px;font-weight:600}.top-actions{display:flex;align-items:center;gap:12px}.top-user{color:var(--muted);font-size:12px}.menu-toggle{display:none;border:1px solid var(--line);background:white;color:var(--green);border-radius:8px;min-width:42px;height:42px}.admin-content{max-width:1500px;margin:auto;padding:27px clamp(18px,3vw,38px) 45px}.page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}.page-heading h2{margin:0;color:var(--green);font-size:24px;line-height:1.3}.page-heading p{margin:6px 0 0;color:var(--muted);max-width:750px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 15px;border:1px solid var(--green);border-radius:8px;background:var(--green);color:white;text-decoration:none;font-weight:600;cursor:pointer}.btn:hover{background:var(--deep);color:white}.btn-secondary{background:white;color:var(--green);border-color:#b8d6c7}.btn-danger{background:#fff4f2;color:var(--danger);border-color:#e7b8b5}.btn-sm{min-height:34px;padding:6px 10px;font-size:12px}.flash{margin:0 0 15px;padding:12px 15px;border-radius:8px;border:1px solid #aad4bb;background:#eaf7ee;color:#185d40}.flash-error{border-color:#e6b6b1;background:#fff1ef;color:#8e2b2d}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:19px;margin-bottom:17px}.panel h3{margin:0 0 14px;color:var(--green);font-size:15px}.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 22px}.stat{padding:17px 18px;border-left:4px solid var(--main);background:#fff;border-radius:7px 11px 11px 7px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.stat-label{color:var(--muted);font-size:12px}.stat-value{display:block;margin-top:5px;color:var(--green);font-size:27px;line-height:1.2;font-weight:700}.stat-note{display:block;margin-top:6px;color:var(--muted);font-size:11px}.table-wrap{width:100%;overflow:auto}.data-table{width:100%;border-collapse:collapse;min-width:650px}.data-table th,.data-table td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #e8efea}.data-table th{font-size:11px;letter-spacing:.35px;color:#526d63;background:#f5f9f5;font-weight:700}.data-table td{font-size:12px}.data-table tr:last-child td{border-bottom:0}.cell-title{font-weight:600;color:var(--ink)}.muted{color:var(--muted)}.status{display:inline-block;padding:4px 8px;border-radius:5px;background:#edf4ef;color:#33594a;font-size:11px;font-weight:600}.status-warn{background:#fff4dc;color:#77570f}.status-danger{background:#fdeceb;color:#8e2b2d}.status-ok{background:#e8f5eb;color:#23613f}.toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:15px}.field{display:grid;gap:6px;margin-bottom:15px}.field label{font-weight:600;font-size:12px}.field input,.field select,.field textarea{width:100%;min-height:42px;padding:9px 11px;border:1px solid #b9cdc1;border-radius:7px;color:var(--ink);background:white}.field textarea{min-height:118px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{outline:3px solid #b9dfcb;border-color:var(--main)}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.span-2{grid-column:1/-1}.form-actions{display:flex;gap:9px;flex-wrap:wrap;padding-top:8px}.error-text{color:var(--danger);font-size:12px}.empty{padding:28px 16px;text-align:center;color:var(--muted)}.empty strong{display:block;margin-bottom:4px;color:var(--ink)}.pagination{margin-top:15px}.pagination nav{display:flex;justify-content:space-between;align-items:center;gap:10px}.pagination nav div:nth-child(2)>span,.pagination nav div:nth-child(2)>a{display:inline-flex;margin:2px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;text-decoration:none}.detail-grid{display:grid;grid-template-columns:180px 1fr;gap:9px 15px}.detail-grid dt{color:var(--muted);font-size:12px}.detail-grid dd{margin:0;overflow-wrap:anywhere}.inline-form{display:inline-flex;gap:6px;align-items:center}.checkline{display:flex;align-items:center;gap:9px}.checkline input{width:18px;height:18px}.help{color:var(--muted);font-size:11px}.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(140deg,#e9f5ec,#f7f6e9)}.login-card{width:min(440px,100%);padding:28px;border:1px solid var(--line);border-radius:14px;background:#fff}.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:20px;color:var(--green)}.login-brand img{width:50px;height:50px;object-fit:contain}.login-brand strong{display:block;font-size:20px}.mobile-scrim{display:none}
-        @media(max-width:980px){.admin-sidebar{transform:translateX(-100%);transition:transform .2s ease}.admin-sidebar.open{transform:translateX(0)}.admin-main{margin-left:0}.menu-toggle{display:inline-grid;place-items:center}.mobile-scrim.show{display:block;position:fixed;inset:0;background:#10281f77;z-index:19}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:600px){.admin-topbar{height:62px;padding:0 14px}.admin-content{padding:19px 13px 32px}.page-heading{flex-direction:column;align-items:stretch}.page-heading h2{font-size:21px}.stats-grid{grid-template-columns:1fr 1fr;gap:9px}.stat{padding:13px}.stat-value{font-size:23px}.panel{padding:14px}.form-grid{grid-template-columns:1fr}.span-2{grid-column:auto}.detail-grid{grid-template-columns:1fr;gap:2px}.detail-grid dd{margin-bottom:10px}.top-user{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-        @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+        @media (max-width: 980px) {
+            .admin-sidebar{visibility:hidden;transform:translateX(-100%);transition:transform .18s ease}
+            .admin-sidebar.open{visibility:visible;transform:translateX(0)}
+        }
     </style>
     @stack('head')
 </head>
-<body>
-<div class="mobile-scrim" id="adminScrim"></div>
-<aside class="admin-sidebar" id="adminSidebar">
-    <a class="admin-brand" href="{{ route('admin.dashboard') }}"><img src="{{ asset('images/siaganow-nature-emblem.png') }}" alt=""><span><b>SiagaNow</b><small>ADMINISTRATOR</small></span></a>
-    <div class="nav-caption">Ringkasan</div><nav class="admin-nav">
-        @include('admin.partials.nav', ['routeName'=>'admin.dashboard','label'=>'Dashboard','icon'=>'▦'])
-    </nav>
-    @if(auth()->user()->hasAdminPermission('alerts.manage') || auth()->user()->hasAdminPermission('shelters.manage') || auth()->user()->hasAdminPermission('reports.manage'))
-        <div class="nav-caption">Kebencanaan</div><nav class="admin-nav">
-            @if(auth()->user()->hasAdminPermission('alerts.manage')) @include('admin.partials.nav',['routeName'=>'admin.alerts.index','label'=>'Peringatan','icon'=>'!']) @include('admin.partials.nav',['routeName'=>'admin.weather','label'=>'Cuaca BMKG','icon'=>'☼']) @endif
-            @if(auth()->user()->hasAdminPermission('zones.manage')) @include('admin.partials.nav',['routeName'=>'admin.zones.index','label'=>'Zona terdampak','icon'=>'⌖']) @endif
-            @if(auth()->user()->hasAdminPermission('shelters.manage')) @include('admin.partials.nav',['routeName'=>'admin.shelters.index','label'=>'Shelter','icon'=>'⌂']) @endif
-            @if(auth()->user()->hasAdminPermission('reports.manage')) @include('admin.partials.nav',['routeName'=>'admin.reports.index','label'=>'Laporan warga','icon'=>'▤']) @endif
-            @if(auth()->user()->hasAdminPermission('ai.manage')) @include('admin.partials.nav',['routeName'=>'admin.ai.index','label'=>'Pemantauan AI','icon'=>'◉']) @endif
-            @if(auth()->user()->hasAdminPermission('roads.manage')) @include('admin.partials.nav',['routeName'=>'admin.roads.index','label'=>'Jalan terdampak','icon'=>'↗']) @endif
-        </nav>
+<body class="admin-ui">
+<canvas id="siaganow-admin-dither-canvas" class="admin-dither-canvas" aria-hidden="true"></canvas>
+<div class="mobile-scrim" id="adminScrim" aria-hidden="true"></div>
+@php
+    $admin = auth()->user();
+    $navigation = [
+        'Ringkasan' => [
+            ['dashboard.view', 'admin.dashboard', 'Dashboard', 'dashboard'],
+        ],
+        'Penanganan bencana' => [
+            ['reports.manage', 'admin.reports.index', 'Laporan warga', 'reports'],
+            ['alerts.manage', 'admin.alerts.index', 'Peringatan', 'alerts'],
+            ['zones.manage', 'admin.zones.index', 'Zona terdampak', 'zones'],
+            ['shelters.manage', 'admin.shelters.index', 'Shelter', 'shelters'],
+            ['roads.manage', 'admin.roads.index', 'Jalan terdampak', 'roads'],
+        ],
+        'Pemantauan' => [
+            ['alerts.manage', 'admin.weather', 'Cuaca BMKG', 'weather'],
+            ['ai.manage', 'admin.ai.index', 'Pemantauan AI', 'ai'],
+            ['ai.manage', 'admin.ai.webcam', 'Webcam Simulasi', 'webcam'],
+            ['flood.simulate', 'admin.flood-simulations.index', 'Simulasi Peringatan Bencana', 'simulation'],
+        ],
+        'Konten' => [
+            ['news.manage', 'admin.news.index', 'Berita & edukasi', 'news'],
+        ],
+        'Administrasi' => [
+            ['users.view', 'admin.users.index', 'Pengguna & role', 'users'],
+            ['audit.view', 'admin.audit.index', 'Audit log', 'audit'],
+        ],
+    ];
+    $canViewDashboard = $admin->hasAdminPermission('dashboard.view');
+@endphp
+<aside class="admin-sidebar" id="adminSidebar" tabindex="-1" aria-label="Navigasi administrasi">
+    @if ($canViewDashboard)
+        <a class="admin-brand" href="{{ route('admin.dashboard') }}">
+    @else
+        <div class="admin-brand">
     @endif
-    @if(auth()->user()->hasAdminPermission('news.manage') || auth()->user()->hasAdminPermission('donations.manage'))
-        <div class="nav-caption">Konten</div><nav class="admin-nav">
-            @if(auth()->user()->hasAdminPermission('news.manage')) @include('admin.partials.nav',['routeName'=>'admin.news.index','label'=>'Berita & edukasi','icon'=>'▧']) @endif
-            @if(auth()->user()->hasAdminPermission('donations.manage')) @include('admin.partials.nav',['routeName'=>'admin.donations.index','label'=>'Program donasi','icon'=>'♡']) @endif
-        </nav>
+        <img src="{{ asset('images/siaganow-nature-emblem.png') }}" alt=""><span><b>SiagaNow</b><small>Administrasi bencana</small></span>
+    @if ($canViewDashboard)
+        </a>
+    @else
+        </div>
     @endif
-    @if(auth()->user()->hasAdminPermission('users.view') || auth()->user()->hasAdminPermission('audit.view'))
-        <div class="nav-caption">Administrasi</div><nav class="admin-nav">
-            @if(auth()->user()->hasAdminPermission('users.view')) @include('admin.partials.nav',['routeName'=>'admin.users.index','label'=>'Pengguna & role','icon'=>'♙']) @endif
-            @if(auth()->user()->hasAdminPermission('audit.view')) @include('admin.partials.nav',['routeName'=>'admin.audit.index','label'=>'Audit log','icon'=>'◷']) @endif
-        </nav>
-    @endif
+    @foreach ($navigation as $group => $items)
+        @php($visible = array_filter($items, fn ($item) => $admin->hasAdminPermission($item[0])))
+        @if ($visible)
+            <div class="nav-caption">{{ $group }}</div>
+            <nav class="admin-nav" aria-label="{{ $group }}">
+                @foreach ($visible as [, $routeName, $label, $icon])
+                    @include('admin.partials.nav', compact('routeName', 'label', 'icon'))
+                @endforeach
+            </nav>
+        @endif
+    @endforeach
     <div class="sidebar-footer">Informasi keselamatan hanya ditampilkan setelah sumbernya diverifikasi.</div>
 </aside>
 <main class="admin-main">
-    <header class="admin-topbar"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="menu-toggle" id="adminMenu" aria-label="Buka navigasi" aria-expanded="false">☰</button><h1>@yield('top-title','Admin SiagaNow')</h1></div><div class="top-actions"><span class="top-user">{{ auth()->user()->name }} · Admin</span><form method="post" action="{{ route('admin.logout') }}">@csrf<button class="btn btn-secondary btn-sm" type="submit">Keluar</button></form></div></header>
+    <header class="admin-topbar">
+        <div class="top-context">
+            <button type="button" class="menu-toggle" id="adminMenu" aria-label="Navigasi admin" aria-controls="adminSidebar" aria-expanded="false">☰</button>
+            <span>Administrasi</span>
+            <span aria-hidden="true">/</span>
+            <h1>@yield('top-title', 'Admin SiagaNow')</h1>
+        </div>
+        <div class="top-actions">
+            <button
+                type="button"
+                class="admin-theme-toggle"
+                data-admin-theme-toggle
+                aria-label="Beralih ke mode gelap"
+                aria-pressed="false"
+                title="Mode gelap"
+            >
+                <svg class="admin-theme-icon admin-theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                </svg>
+                <svg class="admin-theme-icon admin-theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/>
+                </svg>
+            </button>
+            <span class="top-divider" aria-hidden="true"></span>
+            <span class="top-user" title="{{ $admin->name }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 20.5a7.5 7.5 0 0 0-15 0"/><circle cx="12" cy="8" r="3.75"/></svg>
+                {{ $admin->name }}
+            </span>
+            <form method="post" action="{{ route('admin.logout') }}">
+                @csrf
+                <button class="btn btn-secondary btn-sm" type="submit">Keluar</button>
+            </form>
+        </div>
+    </header>
     <section class="admin-content">
         @if(session('success'))<div class="flash" role="status">{{ session('success') }}</div>@endif
-        @if($errors->any())<div class="flash flash-error" role="alert"><strong>Periksa kembali data:</strong><ul style="margin:5px 0 0 18px">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+        @if($errors->any())<div class="flash flash-error" role="alert"><strong>Periksa kembali data:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         @yield('content')
     </section>
 </main>
 <script>
-(()=>{const sidebar=document.getElementById('adminSidebar'),menu=document.getElementById('adminMenu'),scrim=document.getElementById('adminScrim');const close=()=>{sidebar.classList.remove('open');scrim.classList.remove('show');menu?.setAttribute('aria-expanded','false')};menu?.addEventListener('click',()=>{const open=sidebar.classList.toggle('open');scrim.classList.toggle('show',open);menu.setAttribute('aria-expanded',String(open))});scrim?.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})})();
+(() => {
+    const root = document.documentElement;
+    const key = 'siaganow-theme';
+    function syncButtons(theme) {
+        const isDark = theme === 'dark';
+        document.querySelectorAll('[data-admin-theme-toggle]').forEach(btn => {
+            btn.setAttribute('aria-pressed', String(isDark));
+            btn.setAttribute('aria-label', isDark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap');
+            btn.setAttribute('title', isDark ? 'Mode terang' : 'Mode gelap');
+        });
+    }
+    syncButtons(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    document.addEventListener('click', event => {
+        if (!event.target.closest('[data-admin-theme-toggle]')) return;
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem(key, next); } catch (e) {}
+        syncButtons(next);
+    });
+})();
+</script>
+<script>
+(() => {
+    const sidebar = document.getElementById('adminSidebar');
+    const menu = document.getElementById('adminMenu');
+    const scrim = document.getElementById('adminScrim');
+    const mobile = window.matchMedia('(max-width: 980px)');
+
+    function setOpen(open) {
+        sidebar.classList.toggle('open', open);
+        scrim.classList.toggle('show', open);
+        menu.setAttribute('aria-expanded', String(open));
+    }
+
+    function closeAndRestoreFocus() {
+        if (!mobile.matches || !sidebar.classList.contains('open')) return;
+        setOpen(false);
+        menu.focus();
+    }
+
+    menu.addEventListener('click', () => {
+        if (sidebar.classList.contains('open')) {
+            closeAndRestoreFocus();
+            return;
+        }
+        setOpen(true);
+        (sidebar.querySelector('nav a') ?? sidebar).focus();
+    });
+    scrim.addEventListener('click', closeAndRestoreFocus);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !event.defaultPrevented) closeAndRestoreFocus();
+    });
+    document.addEventListener('focusin', event => {
+        if (mobile.matches && event.target !== menu && !sidebar.contains(event.target)) {
+            setOpen(false);
+        }
+    });
+    mobile.addEventListener('change', () => {
+        const hadFocus = sidebar.contains(document.activeElement);
+        setOpen(false);
+        if (mobile.matches && hadFocus) menu.focus();
+    });
+})();
 </script>
 @stack('scripts')
 </body></html>

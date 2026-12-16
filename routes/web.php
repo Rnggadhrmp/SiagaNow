@@ -1,29 +1,33 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\AdminAuthController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\AlertController;
-use App\Http\Controllers\Admin\ShelterController;
-use App\Http\Controllers\Admin\HazardZoneController;
-use App\Http\Controllers\Admin\ReportController as AdminReportController;
-use App\Http\Controllers\Admin\NewsController as AdminNewsController;
-use App\Http\Controllers\Admin\DonationCampaignController;
-use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Admin\AiMonitoringController;
 use App\Http\Controllers\Admin\AffectedRoadController;
+use App\Http\Controllers\Admin\AiMonitoringController;
+use App\Http\Controllers\Admin\AlertController;
 use App\Http\Controllers\Admin\AuditLogController;
-use App\Http\Controllers\NewsPublicController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\HazardZoneController;
+use App\Http\Controllers\Admin\NewsController as AdminNewsController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\ShelterController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\WebcamMonitoringController;
+use App\Http\Controllers\Admin\ManualFloodSimulationController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\DisasterReportController;
 use App\Http\Controllers\MapsController;
+use App\Http\Controllers\NewsPublicController;
+use App\Http\Controllers\NewsMediaController;
 use App\Http\Controllers\RiskCheckController;
+use App\Models\FloodAlertEvent;
 use App\Models\Shelter;
 use App\Services\BmkgForecastService;
-use App\Services\FloodDetectionService;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (BmkgForecastService $forecastService, FloodDetectionService $floodDetection) {
+Route::get('/', function (BmkgForecastService $forecastService) {
     try {
         $featuredShelters = Shelter::query()
             ->whereNotNull('verified_at')
@@ -35,20 +39,40 @@ Route::get('/', function (BmkgForecastService $forecastService, FloodDetectionSe
             ->limit(3)
             ->get(['id', 'name', 'address', 'latitude', 'longitude', 'verified_at']);
         $shelterDatabaseAvailable = true;
-    } catch (QueryException $exception) {
-        report($exception);
+    } catch (QueryException) {
+        Log::warning('Homepage shelter query failed');
         $featuredShelters = collect();
         $shelterDatabaseAvailable = false;
     }
 
+    try {
+        $manualFloodSimulations = FloodAlertEvent::query()
+            ->where('flood_alert_events.source', 'admin_manual_simulation')
+            ->latest('flood_alert_events.created_at')
+            ->limit(5)
+            ->get([
+                'flood_alert_events.source',
+                'flood_alert_events.status',
+                'flood_alert_events.location',
+                'flood_alert_events.water_level_cm',
+                'flood_alert_events.observed_at',
+            ]);
+    } catch (QueryException) {
+        Log::warning('Homepage manual flood simulation query failed');
+        $manualFloodSimulations = null;
+    }
+
+    $training = app(\App\Services\ResidentTraining::class)->read();
+
     return view('welcome', [
+        'training' => $training,
         'demoMode' => (bool) config('siaganow.demo_mode'),
         'demoWeather' => config('siaganow.demo_weather'),
-        'demoStatistics' => config('siaganow.demo_statistics'),
+        'demoStatistics' => $training['statistics'] ?? config('siaganow.demo_statistics'),
         'weatherForecast' => $forecastService->getForecast(),
         'featuredShelters' => $featuredShelters,
         'shelterDatabaseAvailable' => $shelterDatabaseAvailable,
-        'floodDetection' => $floodDetection->summary(),
+        'manualFloodSimulations' => $manualFloodSimulations?->whereStrict('source', 'admin_manual_simulation'),
     ]);
 })->name('home');
 
@@ -56,47 +80,14 @@ Route::get('/', function (BmkgForecastService $forecastService, FloodDetectionSe
 Route::get('/maps', [MapsController::class, 'index'])
     ->name('maps');
 
-// Konten edukasi dan katalog donasi bersifat publik menurut BRD.
+// Konten edukasi bersifat publik.
 Route::view('/informasi-banjir', 'informasi-banjir')->name('informasi-banjir');
 Route::view('/informasi-longsor', 'informasi-longsor')->name('informasi-longsor');
 Route::view('/statistik-kejadian', 'statistik-kejadian')->name('statistik-kejadian');
 Route::view('/panduan-kesiapsiagaan', 'panduan-kesiapsiagaan')->name('panduan-kesiapsiagaan');
 Route::get('/berita-kebencanaan', [NewsPublicController::class, 'index'])->name('berita-kebencanaan');
 Route::get('/berita/{article:slug}', [NewsPublicController::class, 'show'])->name('news.show');
-Route::get('/donate', function () {
-    $campaigns = \App\Models\DonationCampaign::publiclyActive()->latest('verified_at')->get();
-    return view('donate', [
-        'demoMode' => (bool) config('siaganow.demo_mode'),
-        'demoCampaigns' => config('siaganow.demo_campaigns'),
-        'verifiedCampaigns' => $campaigns,
-    ]);
-})->name('donate');
-
-Route::get('/donate/program/{campaign}', function (string $campaign) {
-    $verifiedCampaign = \App\Models\DonationCampaign::publiclyActive()->where('slug', $campaign)->first();
-    if ($verifiedCampaign) {
-        return view('donate', [
-            'demoMode' => false,
-            'demoCampaigns' => config('siaganow.demo_campaigns'),
-            'verifiedCampaigns' => \App\Models\DonationCampaign::publiclyActive()->latest('verified_at')->get(),
-            'selectedCampaign' => $verifiedCampaign,
-        ]);
-    }
-
-    abort_unless((bool) config('siaganow.demo_mode'), 404);
-
-    $selectedCampaign = collect(config('siaganow.demo_campaigns'))
-        ->firstWhere('id', $campaign);
-
-    abort_unless(is_array($selectedCampaign), 404);
-
-    return view('donate', [
-        'demoMode' => true,
-        'demoCampaigns' => config('siaganow.demo_campaigns'),
-        'selectedCampaign' => $selectedCampaign,
-    ]);
-})->name('donate.program.show');
-
+Route::get('/media/berita/{article}', [NewsMediaController::class, 'published'])->whereNumber('article')->name('news.media');
 // Halaman yang memerlukan login
 Route::middleware(['auth', 'active.account'])->group(function () {
     Route::get('/risk-check', [RiskCheckController::class, 'index'])
@@ -119,6 +110,10 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::get('/profil', function () {
         return view('profil');
     })->name('profil');
+
+    Route::get('/notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{event}', [NotificationCenterController::class, 'show'])->name('notifications.show');
+    Route::post('/notifications/{event}/read', [NotificationCenterController::class, 'markRead'])->name('notifications.read');
 });
 
 // Autentikasi untuk pengguna yang belum login
@@ -127,12 +122,14 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:auth-login')
         ->name('login.store');
 
     Route::get('/register', [AuthController::class, 'showRegister'])
         ->name('register');
 
     Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:auth-registration')
         ->name('register.store');
 });
 
@@ -144,7 +141,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AdminAuthController::class, 'create'])->name('login');
-        Route::post('/login', [AdminAuthController::class, 'store'])->middleware('throttle:6,1')->name('login.store');
+        Route::post('/login', [AdminAuthController::class, 'store'])->middleware('throttle:auth-login')->name('login.store');
     });
 
     Route::middleware(['auth', 'active.account'])->group(function () {
@@ -184,14 +181,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         Route::middleware('admin.permission:news.manage')->group(function () {
+            Route::get('/news/{article}/media', [NewsMediaController::class, 'preview'])->whereNumber('article')->name('news.media');
             Route::resource('news', AdminNewsController::class)->except('show')->parameters(['news' => 'article']);
             Route::patch('/news/{article}/publication', [AdminNewsController::class, 'updatePublication'])->name('news.publication');
-        });
-
-        Route::middleware('admin.permission:donations.manage')->group(function () {
-            Route::resource('donations', DonationCampaignController::class)->except('show', 'destroy');
-            Route::patch('/donations/{campaign}/verification', [DonationCampaignController::class, 'verify'])->name('donations.verify');
-            Route::patch('/donations/{campaign}/status', [DonationCampaignController::class, 'updateStatus'])->name('donations.status');
         });
 
         Route::middleware('admin.permission:users.view')->group(function () {
@@ -204,6 +196,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         Route::middleware('admin.permission:ai.manage')->group(function () {
+            Route::get('/ai/webcam-simulation', [WebcamMonitoringController::class, 'index'])->name('ai.webcam');
+            Route::get('/ai/webcam-simulation/data', [WebcamMonitoringController::class, 'data'])->name('ai.webcam.data');
+            Route::post('/ai/webcam-simulation/session', [WebcamMonitoringController::class, 'session'])->middleware('throttle:20,1')->name('ai.webcam.session');
+            Route::post('/ai/webcam-simulation/stop', [WebcamMonitoringController::class, 'stop'])->middleware('throttle:20,1')->name('ai.webcam.stop');
             Route::get('/ai', [AiMonitoringController::class, 'index'])->name('ai.index');
             Route::post('/ai/cameras', [AiMonitoringController::class, 'storeCamera'])->name('ai.cameras.store');
             Route::get('/ai/cameras/{camera}/edit', [AiMonitoringController::class, 'editCamera'])->name('ai.cameras.edit');
@@ -223,6 +219,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::middleware('admin.permission:alerts.manage')->group(function () {
             Route::get('/weather', [DashboardController::class, 'weather'])->name('weather');
+        });
+
+        Route::middleware('admin.permission:flood.simulate')->group(function () {
+            Route::get('/flood-simulations', [ManualFloodSimulationController::class, 'index'])->name('flood-simulations.index');
+            Route::post('/flood-simulations', [ManualFloodSimulationController::class, 'store'])->middleware('throttle:3,1')->name('flood-simulations.store');
         });
     });
 });

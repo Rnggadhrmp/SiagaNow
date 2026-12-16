@@ -1,0 +1,108 @@
+/* SiagaNow Administrator Operational Dashboard — Compact Header & Clean KPI Cards */
+.admin-dashboard-pilot .page-heading {
+    position: relative;
+    overflow: hidden;
+    align-items: center;
+    margin-bottom: 18px;
+    padding: 16px 22px;
+    border: 1px solid rgba(52, 211, 153, 0.22);
+    border-radius: var(--radius-panel);
+    background: var(--gradient-brand);
+    color: #F8FAFC;
+    box-shadow: 0 6px 20px rgb(5 56 43 / .14);
+}
+
+[data-theme="dark"] .admin-dashboard-pilot .page-heading {
+    border-color: rgba(52, 211, 153, 0.20);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.admin-dashboard-pilot .page-heading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 90% 25%, rgba(52, 211, 153, 0.16), transparent 46%);
+    pointer-events: none;
+}
+
+.admin-dashboard-pilot .page-heading > * {
+    position: relative;
+    z-index: 1;
+}
+
+.admin-dashboard-pilot .dashboard-eyebrow {
+    margin: 0 0 3px;
+    color: #86EFAC;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .10em;
+    text-transform: uppercase;
+}
+
+.admin-dashboard-pilot .page-heading h2 {
+    color: #FFFFFF;
+    font-size: clamp(20px, 1.9vw, 24px);
+    line-height: 1.2;
+}
+
+.admin-dashboard-pilot .page-heading p {
+    margin-top: 3px;
+    color: #D1FAE5;
+    font-size: 13px;
+}
+
+.admin-dashboard-pilot .dashboard-mode-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 5px 12px;
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    border-radius: var(--radius-badge);
+    background: rgba(4, 34, 26, 0.54);
+    color: #ECFDF5;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.admin-dashboard-pilot .dashboard-mode-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34D399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+}
+
+/* Priority Follow-Up Card: Subtle Amber Border & Tint Only (No Thick Left Stripe) */
+.admin-dashboard-pilot .stat--follow-up {
+    border-color: var(--warn-border);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF5 100%);
+}
+
+[data-theme="dark"] .admin-dashboard-pilot .stat--follow-up {
+    border-color: rgba(251, 191, 36, 0.28);
+    background: linear-gradient(180deg, rgba(19, 30, 26, 0.96) 0%, rgba(31, 27, 16, 0.96) 100%);
+}
+
+.admin-dashboard-pilot .stat--follow-up .stat-value {
+    color: var(--gold);
+}
+
+.admin-dashboard-pilot .admin-dashboard-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.admin-dashboard-pilot .admin-module-link:focus-visible {
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 980px) {
+    .admin-dashboard-pilot .admin-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 540px) {
+    .admin-dashboard-pilot .page-heading { padding: 14px 16px; }
+    .admin-dashboard-pilot .stat { padding: 13px 14px; }
+}

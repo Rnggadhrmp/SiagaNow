@@ -24,7 +24,7 @@ class FloodDetectionApiTest extends TestCase
 
     public function test_ingest_requires_a_matching_bearer_token(): void
     {
-        config(['services.flood_ai.ingest_token' => 'qa-ingest-token']);
+        config(['services.flood_ai.ingest_token' => str_repeat('q', 32)]);
 
         $this->withToken('wrong-token')->postJson('/api/ai/detections', [])->assertUnauthorized();
     }
@@ -32,7 +32,7 @@ class FloodDetectionApiTest extends TestCase
     public function test_enabled_camera_observation_is_stored_and_public_feed_uses_fresh_status(): void
     {
         config([
-            'services.flood_ai.ingest_token' => 'qa-ingest-token',
+            'services.flood_ai.ingest_token' => str_repeat('q', 32),
             'services.flood_ai.stale_after_minutes' => 5,
         ]);
         $camera = AiCameraSource::query()->create([
@@ -50,16 +50,19 @@ class FloodDetectionApiTest extends TestCase
             'model_version' => 'qa-test',
         ];
 
-        $this->withToken('qa-ingest-token')->postJson('/api/ai/detections', $payload)
+        $this->withToken(str_repeat('q', 32))->postJson('/api/ai/detections', $payload)
             ->assertCreated()
             ->assertJsonPath('status', 'accepted')
             ->assertJsonPath('verification_status', 'pending');
 
-        $this->withToken('qa-ingest-token')->postJson('/api/ai/detections', $payload)
+        $this->withToken(str_repeat('q', 32))->postJson('/api/ai/detections', $payload)
             ->assertOk()
             ->assertJsonPath('idempotent', true);
 
         $this->assertDatabaseCount('ai_detections', 1);
+        $admin = User::factory()->create();
+        $admin->adminRoles()->attach(AdminRole::where('slug', 'super-admin')->sole()->id);
+        $this->actingAs($admin);
         $this->getJson('/api/flood-detections')
             ->assertOk()
             ->assertJsonPath('service_status', 'receiving')
@@ -71,7 +74,7 @@ class FloodDetectionApiTest extends TestCase
     public function test_stale_observation_is_exposed_as_unknown_not_normal(): void
     {
         config([
-            'services.flood_ai.ingest_token' => 'qa-ingest-token',
+            'services.flood_ai.ingest_token' => str_repeat('q', 32),
             'services.flood_ai.stale_after_minutes' => 5,
         ]);
         $camera = AiCameraSource::query()->create([
@@ -87,6 +90,9 @@ class FloodDetectionApiTest extends TestCase
             'verification_status' => 'pending',
         ]);
 
+        $admin = User::factory()->create();
+        $admin->adminRoles()->attach(AdminRole::where('slug', 'super-admin')->sole()->id);
+        $this->actingAs($admin);
         $this->getJson('/api/flood-detections')
             ->assertOk()
             ->assertJsonPath('service_status', 'stale')
@@ -98,14 +104,14 @@ class FloodDetectionApiTest extends TestCase
 
     public function test_observation_from_disabled_camera_is_rejected(): void
     {
-        config(['services.flood_ai.ingest_token' => 'qa-ingest-token']);
+        config(['services.flood_ai.ingest_token' => str_repeat('q', 32)]);
         $camera = AiCameraSource::query()->create([
             'name' => 'Kamera Nonaktif',
             'location' => 'Lokasi uji',
             'is_enabled' => false,
         ]);
 
-        $this->withToken('qa-ingest-token')->postJson('/api/ai/detections', [
+        $this->withToken(str_repeat('q', 32))->postJson('/api/ai/detections', [
             'camera_source_id' => $camera->id,
             'external_reference' => 'qa-disabled-001',
             'risk_status' => 'danger',
@@ -115,7 +121,16 @@ class FloodDetectionApiTest extends TestCase
         $this->assertDatabaseCount('ai_detections', 0);
     }
 
-    public function test_website_home_shares_ai_summary_and_keeps_missing_data_unknown(): void
+    public function test_observations_require_ai_permission(): void
+    {
+        $this->getJson('/api/flood-detections')->assertUnauthorized();
+        $user = User::factory()->create();
+        $this->actingAs($user)->getJson('/api/flood-detections')->assertForbidden();
+        $user->adminRoles()->attach(AdminRole::where('slug', 'content-admin')->sole()->id);
+        $this->actingAs($user->fresh())->getJson('/api/flood-detections')->assertForbidden();
+    }
+
+    public function test_resident_home_omits_ai_summary(): void
     {
         $this->mock(BmkgForecastService::class)
             ->shouldReceive('getForecast')
@@ -126,11 +141,10 @@ class FloodDetectionApiTest extends TestCase
                 'current' => null, 'forecasts' => [],
             ]);
 
-        $this->get('/')->assertOk()->assertSee('AI Flood Detection')->assertSee('Unknown');
+        $this->get('/')->assertOk()->assertDontSee('AI Flood Detection');
         $this->getJson('/api/home')
             ->assertOk()
-            ->assertJsonPath('flood_detection.status', 'unknown')
-            ->assertJsonPath('flood_detection.service_status', 'not_configured');
+            ->assertJsonMissingPath('flood_detection');
     }
 
     public function test_admin_ai_page_shows_derived_service_state_and_ingest_path(): void

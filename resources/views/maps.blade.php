@@ -1,456 +1,296 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @include('partials.favicons')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Maps | SiagaNow</title>
+    <title>Peta Zona dan Evakuasi | SiagaNow</title>
 
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
 
     <style>
-        :root {
-            --forest: #075b49;
-            --forest-dark: #064b3d;
-            --mint: #eaf7f0;
-            --ink: #153f36;
-        }
-
-        body {
-            font-family: Inter, ui-sans-serif, system-ui, -apple-system,
-                BlinkMacSystemFont, "Segoe UI", sans-serif;
-        }
-
-        .sn-shell {
-            background: rgba(255,255,255,.91);
-            border: 1px solid rgba(255,255,255,.8);
-            box-shadow: 0 12px 35px rgba(6,75,61,.08);
-            backdrop-filter: blur(8px);
-        }
-
-        .sn-nav {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-height: 44px;
-            border: 1px solid #d1e5da;
-            border-radius: 12px;
-            padding: 12px 15px;
-            font-family: inherit;
-            font-weight: 700;
-            color: var(--forest);
-            background: #fff;
-            text-decoration: none;
-            transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-            cursor: pointer;
-            font-size: 14px;
-            white-space: nowrap;
-        }
-
-        .sn-nav:hover {
-            background: #e7f6ed;
-            border-color: #b9d9c8;
-            transform: translateY(-1px);
-        }
-
-        .sn-nav.active,
-        .sn-nav[aria-expanded="true"] {
-            background: var(--forest);
-            border-color: var(--forest);
-            color: #fff;
-        }
-
-        .sn-header {
-            box-sizing: border-box;
-            width: 100%;
-            max-width: 1440px;
-            margin: 0 auto;
-            padding: 13px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 22px;
-            flex-wrap: wrap;
-            border: 1px solid rgba(255,255,255,.72);
-            border-radius: 19px;
-            background: rgba(238,250,243,.92);
-            box-shadow: 0 8px 28px rgba(12,83,64,.09);
-            backdrop-filter: blur(12px);
-            position: relative;
-            z-index: 1300;
-        }
-
-        .sn-navigation {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-            flex-wrap: wrap;
-            min-width: 0;
-        }
-
-        .sn-brand-symbol {
-            width: 60px;
-            height: 60px;
-            border-radius: 18px;
-            display: grid;
-            place-items: center;
-            background: var(--forest);
-            color: #fff;
-            flex-shrink: 0;
-        }
-
-        .sn-other-wrap { position: relative; display: inline-flex; align-items: center; }
-        .sn-other-trigger { font-family: inherit; cursor: pointer; }
-        .sn-other-chevron { transition: transform .18s ease; flex-shrink: 0; }
-        .sn-other-panel {
-            position: absolute;
-            z-index: 1400;
-            top: calc(100% + 12px);
-            right: 0;
-            width: min(760px, calc(100vw - 32px));
-            padding: 20px;
-            border: 1px solid #d3e7dc;
-            border-radius: 18px;
-            background: rgba(255,255,255,.98);
-            box-shadow: 0 22px 55px rgba(4,55,43,.20);
-            color: var(--ink);
-            backdrop-filter: blur(12px);
-        }
-        .sn-other-panel[hidden] { display: none; }
-        .sn-other-panel-heading { margin: 0 0 14px; color: #07805f; font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
-        .sn-other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
-        .sn-other-item {
-            display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 13px;
-            border-left: 4px solid #16a875; border-radius: 10px; background: #f8fcf9;
-            color: inherit; text-decoration: none; transition: background .15s, transform .15s;
-        }
-        a.sn-other-item:hover { background: #eaf8f0; transform: translateY(-1px); }
-        .sn-other-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: #e2f5eb; color: #08745a; font-size: 19px; font-weight: 800; }
-        .sn-other-title { display: block; color: var(--forest); font-size: 13px; font-weight: 850; line-height: 1.4; }
-        .sn-other-desc { display: block; margin-top: 4px; color: #648078; font-size: 11px; line-height: 1.55; }
-        .sn-other-tag { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 999px; background: #fff3d8; color: #8a5a08; font-size: 9px; font-weight: 800; }
-        .sn-other-item.is-planned { cursor: default; opacity: .86; }
-        .sn-other-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e0eee6; color: #648078; font-size: 11px; line-height: 1.6; }
-        .sn-other-trigger:focus-visible, .sn-other-item:focus-visible { outline: 3px solid #f0b429; outline-offset: 3px; }
-
-        .sn-card {
-            background: rgba(255,255,255,.94);
-            border: 1px solid #dcebe2;
-            border-radius: 20px;
-            box-shadow: 0 8px 26px rgba(7,91,73,.055);
-        }
-
-        .sn-btn {
-            background: var(--forest);
-            color: white;
-            border-radius: 11px;
-            padding: 11px 15px;
-            font-weight: 750;
-            transition: .18s;
-        }
-
-        .sn-btn:hover {
-            background: var(--forest-dark);
-        }
-
-        .sn-btn-light {
-            background: #e9f5ee;
-            color: var(--forest);
-            border: 1px solid #d3e8dc;
-            border-radius: 11px;
-            padding: 10px 13px;
-            font-weight: 700;
-        }
-
-        .sn-input {
-            width: 100%;
-            border: 1px solid #cfe2d7;
-            border-radius: 11px;
-            padding: 12px 13px;
-            outline: none;
-            background: #fff;
-        }
-
-        .sn-input:focus {
-            border-color: #13856c;
-            box-shadow: 0 0 0 3px rgba(19,133,108,.12);
-        }
-
         #siaganow-map {
             width: 100%;
-            height: min(62vh, 620px);
-            min-height: 390px;
-            background: #e5eee8;
+            height: min(62vh, 600px);
+            min-height: 400px;
         }
-
         .leaflet-container {
             font: inherit;
         }
-
-        .map-float {
-            position: absolute;
-            z-index: 500;
-            left: 14px;
-            top: 14px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .map-float button {
-            border: 1px solid #dce9e1;
-            border-radius: 10px;
-            background: white;
-            color: #075b49;
-            font-weight: 750;
-            padding: 9px 12px;
-            box-shadow: 0 3px 10px #1232;
-        }
-
-        .zone-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 13px;
-            border: 1px solid #dfebe4;
-            border-radius: 12px;
-            background: #fff;
-        }
-
-        @media (max-width: 1024px) {
-            .sn-header { align-items: flex-start; }
-        }
-
         @media (max-width: 640px) {
-            .sn-header { padding: 14px; gap: 14px; }
-            .sn-navigation { width: 100%; justify-content: flex-start; gap: 7px; }
-            .sn-nav { min-height: 38px; padding: 9px 10px; font-size: 11px; gap: 5px; }
-            .sn-other-panel { left: 0; right: auto; width: min(760px, calc(100vw - 24px)); padding: 15px; }
-            .sn-other-grid { grid-template-columns: 1fr; }
             #siaganow-map {
-                min-height: 350px;
-                height: 52vh;
+                min-height: 340px;
+                height: 50vh;
             }
         }
     </style>
-@vite(['resources/css/app.css', 'resources/js/maps.js'])
+@vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/maps.js'])
 <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
+<link rel="stylesheet" href="{{ asset('css/map-previews.css') }}">
 </head>
 
-<body data-page="maps" class="min-h-screen text-slate-800"
-      style="background:radial-gradient(ellipse at 15% 0%,#bde7d8 0,transparent 36%),linear-gradient(145deg,#e5f5ec,#f8fbf8 52%,#c5e8d8)">
+<body data-page="maps" class="min-h-screen">
+
+@include('partials.topo-background')
 
 @include('partials.site-navbar')
 
-<main class="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8">
+<main class="maps-page" aria-label="Peta Zona dan Evakuasi SiagaNow">
 
-    <!-- Informasi kebencanaan -->
-    <section class="sn-shell mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] px-6 py-6 sm:px-8">
-        <div>
-            <p class="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-700">
-                Informasi kebencanaan
-            </p>
-
-            <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl"
-                style="color:var(--ink)">
-                Peta Zona dan Evakuasi
-            </h1>
-
-            <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-                Jelajahi wilayah Sumatera Barat, cari lokasi, dan akses fitur pemeriksaan risiko.
-                Zona dan shelter hanya akan ditampilkan setelah sumber data terverifikasi tersedia.
-            </p>
+    <section class="maps-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="maps-title">
+        <div class="maps-overview-copy">
+            <span class="maps-overview-eyebrow">
+                <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                Pemantauan Geospasial · Sumatera Barat
+            </span>
+            <h1 id="maps-title">Peta Zona dan Evakuasi</h1>
+            <p class="maps-overview-sub">Jelajahi peta interaktif wilayah Sumatera Barat, cari lokasi shelter, dan pantau ketersediaan lapisan zona bahaya.</p>
         </div>
-
-        <span class="rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm font-extrabold text-emerald-800">
-            @include('partials.siaga-icon', ['name' => 'pin', 'size' => 20]) Fokus: Sumatera Barat
-        </span>
+        <div class="maps-overview-actions">
+            <span class="maps-region-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 10.25c0 5.25-7.5 11.25-7.5 11.25s-7.5-6-7.5-11.25a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10.25" r="2.5"/></svg>
+                Sumatera Barat
+            </span>
+            <a class="maps-action-btn maps-action-btn--primary" href="{{ route('risk-check') }}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z"/><path d="M12 8.5v4"/><path d="M12 15.75h.01"/></svg>
+                Cek Risiko Rumah
+            </a>
+        </div>
     </section>
 
-    <section class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(320px,.92fr)]">
+    <section class="maps-workspace" aria-label="Area peta interaktif dan panel pencarian">
 
-        <!-- Peta interaktif -->
-        <div class="sn-card overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 px-5 py-4 sm:px-6">
-                <div>
-                    <h2 class="text-lg font-extrabold" style="color:var(--forest)">
-                        Peta Sumatera Barat &amp; lokasi
-                    </h2>
-
-                    <p class="mt-1 text-sm text-slate-500">
-                        Peta dasar interaktif OpenStreetMap
-                    </p>
+        <!-- Left Column: Interactive Map Card -->
+        <div class="maps-stage-card sn-card bento-card" data-reveal data-reveal-delay="50">
+            <div class="maps-stage-header">
+                <div class="maps-stage-title-group">
+                    <span class="maps-icon-well maps-icon-well--teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M3 6.5 9 3.5l6 3 6-3v14l-6 3-6-3-6 3v-14Z" fill="currentColor" fill-opacity="0.14"/>
+                            <path d="M9 3.5v14"/>
+                            <path d="M15 6.5v14"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>Peta Sumatera Barat &amp; Lokasi</h2>
+                        <p>Peta dasar interaktif OpenStreetMap dengan dukungan pencarian shelter &amp; lapisan zona</p>
+                    </div>
                 </div>
 
-                    <span class="rounded-sm bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">Peta interaktif</span>
+                <span class="maps-live-badge">
+                    <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                    Peta Interaktif
+                </span>
             </div>
 
-            <div class="relative">
-                <div id="siaganow-map"
-                     role="application"
-                     aria-label="Peta interaktif Sumatera Barat">
+            <div class="maps-toolbar-row">
+                <div class="map-toolbar">
+                    <button type="button" id="reset-map" class="maps-tool-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="1.5"/></svg>
+                        Fokus Sumbar
+                    </button>
+
+                    <button type="button" id="locate-me" class="maps-tool-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                        Lokasi Saya
+                    </button>
+                </div>
+            </div>
+
+            <div class="maps-canvas-wrap">
+                <div class="maps-canvas-frame">
+                    <div id="siaganow-map"
+                         role="application"
+                         aria-label="Peta interaktif Sumatera Barat">
+                    </div>
                 </div>
 
                 <div id="map-tile-fallback"
-                     class="pointer-events-none absolute inset-x-4 top-4 z-[500] mx-auto hidden max-w-lg border-l-4 border-amber-600 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 shadow-sm"
+                     class="maps-alert-strip maps-alert-strip--warning hidden"
                      role="status" aria-live="polite">
                     Peta dasar belum berhasil dimuat. Periksa koneksi internet; lokasi pada peta tidak dapat dipakai untuk navigasi sampai peta tersedia.
-                </div>
-
-                <div class="map-float">
-                    <button type="button" id="reset-map">
-                        ⌖ Fokus Sumbar
-                    </button>
-
-                    <button type="button" id="locate-me">
-                        ◎ Lokasi Saya
-                    </button>
                 </div>
             </div>
 
             <div id="map-status"
-                 class="border-t border-emerald-100 bg-white px-5 py-3 text-sm leading-6 text-slate-600"
+                 class="maps-status-bar"
                  role="status"
                  aria-live="polite">
                 @if ($usingDemoShelters)
-                    Lokasi shelter contoh ditampilkan sebagai simulasi, bukan tempat evakuasi terverifikasi.
+                    Memuat penanda shelter…
                 @elseif (!$databaseAvailable)
-                    Database tidak tersedia. Peta dasar tetap dapat digunakan; lokasi shelter aktual gagal dimuat.
+                    Lokasi shelter belum dapat dimuat.
                 @else
                     Memuat lokasi shelter yang tersedia…
                 @endif
             </div>
 
-            @if ($usingDemoShelters)
-                <div class="border-t border-amber-200 bg-amber-50 px-5 py-3 text-xs leading-5 text-amber-900">
-                    <strong>Data Simulasi:</strong> penanda contoh di Padang hanya untuk demonstrasi. Titik ini bukan zona bahaya resmi atau shelter yang dipastikan tersedia.
-                </div>
+            @if (!empty($training['shelters']) || $usingDemoShelters)
+                <div class="maps-notice-strip">Titik ilustrasi · Bukan lokasi evakuasi resmi</div>
             @elseif (!$databaseAvailable)
-                <div class="border-t border-amber-200 bg-amber-50 px-5 py-3 text-xs leading-5 text-amber-900">
-                    Data aktual gagal dimuat dari database. Tidak ada lokasi contoh yang ditampilkan.
+                <div class="maps-notice-strip">
+                    <span class="maps-notice-tag">Lokasi belum tersedia</span>
+                    <span>Periksa koneksi Anda dan coba lagi.</span>
                 </div>
             @endif
 
-            <div class="border-t border-emerald-100 px-5 py-4 text-sm leading-6 text-slate-600">
-                <strong class="text-emerald-900">Lapisan risiko:</strong> belum ditampilkan pada peta SiagaNow. Peta dasar bukan peta bahaya dan penanda contoh tidak menunjukkan kondisi aman.
-                <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-xs">
-                    <a href="https://inarisk.bnpb.go.id" target="_blank" rel="noopener noreferrer">Buka InaRISK BNPB ↗</a>
-                    <a href="https://data.bnpb.go.id/dataset/data-bencana-indonesia" target="_blank" rel="noopener noreferrer">Buka dataset kejadian BNPB ↗</a>
+            <div class="maps-overlay-footer">
+                <div class="maps-overlay-control">
+                    <label class="maps-overlay-toggle" for="hazard-overlay-toggle">
+                        <input id="hazard-overlay-toggle" type="checkbox" checked disabled
+                               aria-controls="siaganow-map" aria-describedby="hazard-overlay-status">
+                        <span>Tampilkan zona bahaya</span>
+                    </label>
+                    <p id="hazard-overlay-status" class="maps-overlay-status" role="status">
+                        @switch($hazardOverlay['state'])
+                            @case('available')
+                                {{ count($hazardOverlay['features']) }} zona bahaya ditampilkan.
+                                @break
+                            @case('partial')
+                                Cakupan zona tidak lengkap.
+                                @if ($hazardOverlay['invalidGeometry']) Beberapa batas zona tidak dapat ditampilkan. @endif
+                                @if ($hazardOverlay['truncated']) Hanya sebagian zona yang dapat ditampilkan. @endif
+                                @break
+                            @case('empty')
+                                Belum ada zona bahaya terverifikasi yang memenuhi syarat.
+                                @break
+                            @default
+                                Data zona bahaya sementara tidak tersedia.
+                        @endswitch
+                    </p>
+                </div>
+                <p id="hazard-overlay-render-status" class="maps-overlay-render" role="status"></p>
+                <ul id="hazard-overlay-legend" aria-label="Legenda tingkat bahaya" class="maps-overlay-legend" hidden></ul>
+                <p class="maps-overlay-disclaimer">Periksa sumber pada tiap zona. Status verifikasi merujuk pada catatan SiagaNow. Cakupan peta tidak menetapkan kondisi aman atau akses evakuasi.</p>
+                <div class="maps-official-links">
+                    <a href="https://inarisk.bnpb.go.id" target="_blank" rel="noopener noreferrer">Buka InaRISK BNPB <span aria-hidden="true">↗</span></a>
+                    <a href="https://data.bnpb.go.id/dataset/data-bencana-indonesia" target="_blank" rel="noopener noreferrer">Buka dataset kejadian BNPB <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
-
         </div>
 
-        <!-- Panel informasi -->
-        <aside class="space-y-5">
+        <!-- Right Column: Control & Info Stack -->
+        <aside class="maps-sidebar" aria-label="Pencarian shelter dan sumber risiko">
 
-            <!-- Cari shelter -->
-            <section class="sn-card p-5 sm:p-6">
-                <div class="flex items-start gap-3">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-xl">
-                        @include('partials.siaga-icon', ['name' => 'search'])
+            <!-- Cari Lokasi Shelter -->
+            <section class="maps-panel-card sn-card bento-card" data-reveal data-reveal-delay="90" aria-labelledby="shelter-search-title">
+                <div class="maps-panel-head">
+                    <span class="maps-icon-well maps-icon-well--emerald" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <circle cx="11" cy="11" r="6.75" fill="currentColor" fill-opacity="0.14"/>
+                            <path d="m20 20-4.25-4.25"/>
+                        </svg>
                     </span>
-
                     <div>
-                        <h2 class="text-lg font-extrabold" style="color:var(--forest)">
-                            Cari Lokasi Shelter
-                        </h2>
-
-                        <p class="mt-1 text-sm leading-5 text-slate-500">
-                            Cari berdasarkan nama shelter atau wilayah.
-                        </p>
+                        <h2 id="shelter-search-title">Cari Lokasi Shelter</h2>
+                        <p>Cari berdasarkan nama shelter atau wilayah di Sumatera Barat.</p>
                     </div>
                 </div>
 
-                <form id="shelter-search" class="mt-4">
-                    <label for="shelter"
-                           class="mb-2 block text-sm font-bold text-slate-700">
+                <form id="shelter-search" class="maps-search-form">
+                    <label for="shelter" class="maps-field-label">
                         Nama shelter atau wilayah
                     </label>
 
                     <input id="shelter"
                            name="shelter"
                            type="search"
-                           class="sn-input"
-                           placeholder="Contoh: nama lokasi atau kecamatan"
+                           class="sn-input maps-input"
+                       placeholder="Nama shelter atau kecamatan"
                            autocomplete="off">
 
-                    <button class="sn-btn mt-3 w-full" type="submit">
+                    <button class="sn-btn maps-submit-btn" type="submit">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.75"/><path d="m20 20-4.25-4.25"/></svg>
                         Cari Shelter
                     </button>
                 </form>
 
-                <p id="shelter-status"
-                   class="mt-3 text-xs leading-5 text-slate-500">
-                    Pencarian shelter akan mengambil data dari database jika tersedia.
-                </p>
+                <div id="shelter-status" class="maps-shelter-status" role="status" aria-live="polite">
+                    Cari berdasarkan nama shelter atau kecamatan.
+                </div>
             </section>
 
-            <!-- Ketersediaan data risiko -->
-            <section class="sn-card p-5 sm:p-6">
-                <h2 class="text-lg font-extrabold" style="color:var(--forest)">Zona aman dan evakuasi</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600">Klasifikasi zona A–D dan daftar lokasi resmi belum tersedia di basis data SiagaNow. Penanda contoh pada peta tidak dapat digunakan sebagai arahan evakuasi.</p>
-                <a class="mt-3 inline-flex text-sm font-bold text-emerald-900 underline underline-offset-4" href="https://inarisk.bnpb.go.id" target="_blank" rel="noopener noreferrer">Periksa informasi risiko InaRISK ↗</a>
-            </section>
-
-            <!-- Data bahaya -->
-            <section class="sn-card p-5 sm:p-6">
-                <div class="flex items-center gap-3">
-                    <span class="grid h-11 w-11 place-items-center rounded bg-emerald-50 text-xl text-emerald-900">
-                        @include('partials.siaga-icon', ['name' => 'mountain'])
+            <!-- Zona Aman dan Evakuasi -->
+            <section class="maps-panel-card sn-card bento-card" data-reveal data-reveal-delay="140" aria-labelledby="safe-zone-title">
+                <div class="maps-panel-head">
+                    <span class="maps-icon-well maps-icon-well--teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z" fill="currentColor" fill-opacity="0.14"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
                     </span>
-
                     <div>
-                        <h2 class="text-lg font-extrabold text-emerald-950">
-                            Data bahaya InaRISK
-                        </h2>
-
-                        <p class="text-xs font-semibold text-slate-600">
-                            Belum diintegrasikan
-                        </p>
+                        <h2 id="safe-zone-title">Zona Aman dan Evakuasi</h2>
+                        <span class="maps-status-tag">Panduan evakuasi</span>
                     </div>
                 </div>
+                <p class="maps-panel-body">Zona aman belum ditetapkan pada peta ini. Ikuti arahan BPBD setempat untuk memilih jalur dan tempat evakuasi.</p>
+                <div class="maps-panel-links">
+                    <a class="maps-hairline-link" href="https://inarisk.bnpb.go.id" target="_blank" rel="noopener noreferrer">Periksa informasi risiko InaRISK <span aria-hidden="true">↗</span></a>
+                </div>
+            </section>
 
-                <p class="mt-3 text-sm leading-6 text-slate-600">
-                    Layer resmi tersedia di portal InaRISK. SiagaNow belum menafsirkan nilai raster tersebut menjadi kelas risiko rumah atau zona aman.
-                </p>
-                <a class="mt-3 inline-flex text-sm font-bold text-emerald-900 underline underline-offset-4" href="https://inarisk.bnpb.go.id" target="_blank" rel="noopener noreferrer">Buka InaRISK ↗</a>
+            <!-- Data Bahaya InaRISK -->
+            <section class="maps-panel-card sn-card bento-card" data-reveal data-reveal-delay="190" aria-labelledby="inarisk-title">
+                <div class="maps-panel-head">
+                    <span class="maps-icon-well maps-icon-well--warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="m3 19 6.5-11 4.5 7 2.5-3.5L21 19H3Z" fill="currentColor" fill-opacity="0.16"/>
+                            <path d="M15.5 5.5h5v5"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 id="inarisk-title">Data Bahaya InaRISK</h2>
+                        <span class="maps-status-tag maps-status-tag--muted">Sumber resmi BNPB</span>
+                    </div>
+                </div>
+                <p class="maps-panel-body">Lihat peta bahaya di InaRISK untuk mengenali potensi banjir dan tanah longsor di wilayah Anda.</p>
+                <div class="maps-panel-links">
+                    <a class="maps-hairline-link" href="https://inarisk.bnpb.go.id" target="_blank" rel="noopener noreferrer">Buka InaRISK <span aria-hidden="true">↗</span></a>
+                </div>
+            </section>
+
+            <!-- Cek Risiko Rumah Anda CTA (Relocated to Right Sidebar for Balanced Column Height) -->
+            <section class="maps-panel-card maps-cta-card sn-card bento-card" data-reveal data-reveal-delay="230" aria-labelledby="maps-risk-cta-title">
+                <div class="maps-panel-head">
+                    <span class="maps-icon-well maps-icon-well--emerald maps-cta-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z" fill="currentColor" fill-opacity="0.16"/>
+                            <path d="M12 8.5v4"/>
+                            <path d="M12 15.75h.01"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="maps-cta-eyebrow">Kenali risiko sejak dini</p>
+                        <h2 id="maps-risk-cta-title">Cek Risiko Rumah Anda</h2>
+                    </div>
+                </div>
+                <p class="maps-panel-body">Tandai lokasi rumah Anda untuk memeriksa peringatan cuaca BMKG di sekitar lokasi tersebut.</p>
+                <a href="{{ url('/risk-check') }}" class="maps-cta-btn">
+                    Buka Cek Risiko Rumah <span aria-hidden="true">→</span>
+                </a>
             </section>
 
         </aside>
     </section>
 
-    <!-- Cek risiko rumah -->
-    <section class="mt-6 flex flex-col justify-between gap-5 rounded-[22px] border border-orange-200 bg-orange-50/95 p-6 sm:flex-row sm:items-center sm:p-7">
-        <div>
-            <p class="text-xs font-extrabold uppercase tracking-widest text-orange-700">
-                Kenali risiko sejak dini
-            </p>
-
-            <h2 class="mt-2 text-2xl font-black text-slate-900">
-                Cek Risiko Rumah Anda
-            </h2>
-
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Pilih alamat rumah untuk menandai lokasinya pada peta.
-                Penilaian risiko banjir dan longsor memerlukan sumber data resmi yang belum terhubung.
-            </p>
-        </div>
-
-        <a href="{{ url('/risk-check') }}"
-           class="sn-btn shrink-0 text-center"
-           style="background:var(--sn-forest)">
-            Buka Cek Risiko Rumah →
-        </a>
-    </section>
-
 </main>
 
-<footer class="mt-8 bg-emerald-950 px-5 py-7 text-center text-sm text-emerald-50/80">
-    SiagaNow — Kesiapsiagaan Bencana Banjir dan Tanah Longsor
-</footer>
+@include('partials.site-footer', ['footerContext' => 'Kesiapsiagaan Bencana Banjir dan Tanah Longsor'])
 
+<script src="{{ asset('js/hazard-overlay.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const mapEl = document.getElementById('siaganow-map');
@@ -459,12 +299,128 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!mapEl || !statusEl) return;
 
+    const localPlaces = @js($training['shelters'] ?? []);
+    const shelterStatus = document.getElementById('shelter-status');
+    const previewMarkers = new Map();
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let focusPlace = null;
+    let searchVersion = 0;
+    let selected = null;
+    let cameraVersion = 0;
+
+    function add(parent, tag, text, className) {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        if (className) el.className = className;
+        parent.append(el);
+        return el;
+    }
+
+    function capacity(place) {
+        if (place.available === 0) return {tone:'full', text:'Penuh · 0 tempat tersedia'};
+        const limited = place.available * 5 <= place.capacity;
+        return {tone:limited ? 'limited' : 'open',
+            text:place.available + ' tempat tersedia' + (limited ? ' · Terbatas' : '')};
+    }
+
+    function placeDetails(place, simulated) {
+        const popup = document.createElement('div');
+        if (place.preview?.kind === 'illustration') {
+            popup.className = 'sn-preview-details';
+            const header = add(popup, 'div', '', 'sn-preview-heading');
+            const thumb = add(header, 'span', '⌂', 'sn-preview-thumb');
+            if (place.image_url) {
+                const photo = new Image();
+                photo.alt = '';
+                photo.onerror = () => thumb.textContent = '⌂';
+                photo.src = place.image_url;
+                thumb.replaceChildren(photo);
+            }
+            const title = add(header, 'div', '');
+            add(title, 'strong', place.name);
+            add(title, 'small', place.address);
+            const state = capacity(place);
+            popup.dataset.tone = state.tone;
+            add(popup, 'strong', state.text, 'sn-preview-stock');
+            const bar = add(popup, 'progress', '');
+            bar.max = place.capacity;
+            bar.value = place.occupied;
+            bar.setAttribute('aria-label', 'Kapasitas terisi');
+            add(popup, 'small', place.occupied + ' / ' + place.capacity + ' terisi');
+            const icons = {'Air bersih':'💧', 'Toilet':'🚻', 'Ruang keluarga':'👪',
+                'Dapur umum':'🍲', 'Pos kesehatan':'✚', 'Akses kursi roda':'♿'};
+            if (place.facilities.length) {
+                const group = add(popup, 'div', '', 'sn-preview-facilities');
+                for (const label of place.facilities) {
+                    const facility = add(group, 'span', '');
+                    add(facility, 'span', icons[label] || '✓').setAttribute('aria-hidden', 'true');
+                    facility.append(' ' + label);
+                }
+            }
+            const stamp = new Date(place.updated_at).toLocaleString('id-ID', {
+                day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Jakarta'
+            });
+            add(popup, 'small', 'Diperbarui ' + stamp + ' WIB');
+            return popup;
+        }
+        add(popup, 'strong', [place.name, place.address].filter(Boolean).join(' · '));
+        if (place.capacity != null) add(popup, 'p', 'Kapasitas ' + place.capacity + ' orang');
+        add(popup, 'p', simulated ? 'Skenario SiagaNow' : (place.source || 'Sumber belum dicatat') +
+            (place.verified_at ? ' · diverifikasi' : ' · belum diverifikasi'));
+        return popup;
+    }
+
+    function showResults(places, message, simulated = false) {
+        shelterStatus.replaceChildren();
+        if (message) add(shelterStatus, 'p', message);
+        for (const place of places) {
+            const button = add(shelterStatus, 'button', '');
+            button.type = 'button';
+            add(button, 'strong', place.name);
+            const preview = place.preview?.kind === 'illustration';
+            add(button, 'small', preview ? capacity(place).text : place.address);
+            if (preview) {
+                button.dataset.preview = place.id;
+                button.setAttribute('aria-pressed', String(selected === place.id));
+            }
+            button.addEventListener('click', () => {
+                if (focusPlace) focusPlace(place, simulated);
+                else if (preview) button.replaceChildren(placeDetails(place, true));
+            });
+        }
+    }
+
+    if (localPlaces.length) showResults(localPlaces, '', true);
+    document.getElementById('shelter-search')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        ++cameraVersion;
+        const version = ++searchVersion;
+        const query = document.getElementById('shelter').value.trim();
+        const matches = localPlaces.filter(place => [place.name, place.district, place.address]
+            .join(' ').toLowerCase().includes(query.toLowerCase()));
+        if (!query) {
+            showResults(matches, matches.length ? '' : 'Masukkan nama shelter atau wilayah.', true);
+            return;
+        }
+        showResults(matches, matches.length ? '' : 'Mencari shelter…', true);
+        try {
+            const response = await fetch('/api/shelters?' + new URLSearchParams({q: query}), {headers: {Accept: 'application/json'}});
+            if (!response.ok) throw new Error();
+            const result = await response.json();
+            if (version !== searchVersion) return;
+            const rows = [...matches, ...result.data];
+            showResults(rows, rows.length ? '' : result.message, result.data_type === 'simulation');
+        } catch {
+            if (version === searchVersion && !matches.length) showResults([], 'Pencarian belum berhasil. Coba lagi.');
+        }
+    });
+
     if (typeof L === 'undefined') {
         statusEl.textContent =
-            'Leaflet gagal dimuat. Periksa koneksi internet dan coba muat ulang halaman.';
+            'Peta belum dapat dimuat. Periksa koneksi internet Anda.';
         if (tileFallback) {
             tileFallback.textContent =
-                'Pustaka peta gagal dimuat dari layanan eksternal. Periksa koneksi internet; peta dan kontrol lokasi belum dapat digunakan.';
+                'Peta dan lokasi belum tersedia.';
             tileFallback.classList.remove('hidden');
         }
         return;
@@ -475,6 +431,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const map = L.map(mapEl, {
         scrollWheelZoom: true
     }).setView(sumbarCenter, 8);
+
+    window.SiagaNowHazardOverlay?.mount(L, map, @js($hazardOverlay['features']), {
+        toggle: document.getElementById('hazard-overlay-toggle'),
+        legend: document.getElementById('hazard-overlay-legend'),
+        status: document.getElementById('hazard-overlay-render-status'),
+    });
 
     let loadedTiles = 0;
     let tileErrors = 0;
@@ -521,47 +483,107 @@ document.addEventListener('DOMContentLoaded', function () {
     const shelters = @js($shelters);
     const simulatedShelters = {{ $usingDemoShelters ? 'true' : 'false' }};
 
-    shelters.forEach((shelter) => {
-        const lat = Number(shelter.latitude);
-        const lng = Number(shelter.longitude);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-        const marker = L.marker([lat, lng]).addTo(map);
-        const popup = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = shelter.name;
-        popup.appendChild(title);
-        if (simulatedShelters) {
-            const note = document.createElement('p');
-            note.textContent = 'Data Simulasi — bukan shelter resmi';
-            note.className = 'mt-1 text-xs text-amber-800';
-            popup.appendChild(note);
-        } else {
-            const provenance = document.createElement('p');
-            provenance.textContent = (shelter.source || 'Sumber belum dicatat') +
-                (shelter.verified_at ? ' · diverifikasi' : ' · belum diverifikasi');
-            provenance.className = 'mt-1 text-xs text-slate-600';
-            popup.appendChild(provenance);
-        }
-        marker.bindPopup(popup);
+    function coordinates(place) {
+        if (place.latitude == null || place.longitude == null) return null;
+        const lat = Number(place.latitude), lng = Number(place.longitude);
+        return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+    }
+    shelters.forEach(place => {
+        const point = coordinates(place);
+        if (point) L.marker(point).addTo(map).bindPopup(placeDetails(place, simulatedShelters));
     });
+    function markSelected(id) {
+        selected = id;
+        previewMarkers.forEach((marker, key) => {
+            marker.getElement()?.classList.toggle('is-selected', key === id);
+            marker.setZIndexOffset(key === id ? 500 : 0);
+        });
+        for (const button of shelterStatus.querySelectorAll('[data-preview]')) {
+            button.setAttribute('aria-pressed', String(button.dataset.preview === id));
+        }
+    }
+    function selectPreview(place, fromMarker) {
+        const marker = previewMarkers.get(place.id);
+        if (!marker) return;
+        ++searchVersion;
+        const version = ++cameraVersion;
+        if (fromMarker) {
+            if (!Array.from(shelterStatus.querySelectorAll('[data-preview]')).some(el => el.dataset.preview === place.id)) {
+                document.getElementById('shelter').value = '';
+                showResults(localPlaces, '', true);
+            }
+        }
+        markSelected(place.id);
+        const card = shelterStatus.querySelector('[aria-pressed="true"]');
+        const target = fromMarker ? card : mapEl;
+        const rect = target?.getBoundingClientRect();
+        if (rect && (rect.top < 86 || rect.bottom > innerHeight)) {
+            target.scrollIntoView({block: fromMarker ? 'nearest' : 'center', behavior: reduced() ? 'instant' : 'smooth'});
+        }
+        map.stop().closePopup();
+        map.once('moveend', () => {
+            if (version !== cameraVersion) return;
+            L.popup({
+                className: 'sn-map-popup', offset: [0, -14],
+                minWidth: Math.min(224, mapEl.clientWidth - 68),
+                maxWidth: Math.min(268, mapEl.clientWidth - 60),
+                autoPanPadding: [12, 18],
+            }).setLatLng(marker.getLatLng()).setContent(placeDetails(place, true)).openOn(map);
+        });
+        map.flyTo(marker.getLatLng(), 13, {duration: .65, animate: !reduced()});
+    }
 
-    if (!simulatedShelters && shelters.length === 0) {
-        statusEl.textContent = 'Peta dasar berhasil dimuat. Data zona risiko dan shelter belum tersedia.';
+    for (const place of localPlaces) {
+        const point = place.preview;
+        if (point?.kind !== 'illustration' || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) continue;
+        const state = capacity(place);
+        const icon = L.divIcon({
+            className: 'sn-preview-pin sn-preview-pin--' + state.tone,
+            html: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></svg>',
+            iconSize: [30,30]
+        });
+        const marker = L.marker([point.lat,point.lng], {icon, title:place.name + ' · ' + state.text})
+            .addTo(map);
+        marker.getElement().addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            selectPreview(place, true);
+        });
+        marker.on('click', () => selectPreview(place, true));
+        marker.getElement().setAttribute('aria-label', place.name + ' · ' + state.text);
+        previewMarkers.set(place.id, marker);
+    }
+    if (previewMarkers.size) {
+        map.fitBounds([...previewMarkers.values()].map(m => m.getLatLng()), {padding:[36,36],maxZoom:12, animate:false});
+    }
+    focusPlace = (place, simulated) => {
+        if (place.preview?.kind === 'illustration') return selectPreview(place, false);
+        const point = coordinates(place);
+        if (!point) return;
+        ++cameraVersion;
+        markSelected(null);
+        map.stop().setView(point, 15);
+        L.popup().setLatLng(point).setContent(placeDetails(place, simulated)).openOn(map);
+    };
+
+    if (previewMarkers.size && !shelters.length) {
+        statusEl.textContent = previewMarkers.size + ' shelter di Kota Padang';
+    } else if (!simulatedShelters && shelters.length === 0) {
+        statusEl.textContent = @js($databaseAvailable ? 'Belum ada lokasi shelter terverifikasi.' : 'Data shelter sementara tidak tersedia.');
     } else if (!simulatedShelters) {
         statusEl.textContent = 'Menampilkan ' + shelters.length +
-            ' lokasi dari database. Periksa sumber dan status verifikasi pada tiap penanda.';
+            ' lokasi. Periksa sumber dan status verifikasi pada tiap penanda.';
     } else {
-        statusEl.textContent = 'Menampilkan lokasi contoh sebagai Data Simulasi; bukan shelter resmi atau tujuan evakuasi terverifikasi.';
+        statusEl.textContent = 'Menampilkan penanda shelter di wilayah Padang.';
     }
     mapDataStatusMessage = statusEl.textContent;
 
     document.getElementById('reset-map')?.addEventListener('click', function () {
-        map.setView(sumbarCenter, 8);
+        ++cameraVersion;
+        markSelected(null);
+        map.stop().closePopup().setView(sumbarCenter, 8);
 
-        statusEl.textContent = simulatedShelters
-            ? 'Peta difokuskan ke Sumatera Barat. Penanda yang terlihat adalah Data Simulasi, bukan shelter resmi.'
-            : 'Peta difokuskan ke Sumatera Barat. Zona risiko resmi belum tersedia.';
+        statusEl.textContent = 'Peta difokuskan ke Sumatera Barat.';
     });
 
     document.getElementById('locate-me')?.addEventListener('click', function () {
@@ -574,8 +596,11 @@ document.addEventListener('DOMContentLoaded', function () {
         statusEl.textContent =
             'Meminta izin lokasi perangkat. Pilih Izinkan pada browser untuk melanjutkan.';
 
+        const version = ++cameraVersion;
         navigator.geolocation.getCurrentPosition(
             function (position) {
+                if (version !== cameraVersion) return;
+                markSelected(null);
                 const latlng = [
                     position.coords.latitude,
                     position.coords.longitude
@@ -603,6 +628,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     'Lokasi perangkat ditampilkan. Lingkaran menunjukkan perkiraan akurasi, bukan batas zona risiko.';
             },
             function (error) {
+                if (version !== cameraVersion) return;
                 const messages = {
                     1: 'Izin lokasi ditolak. Anda tetap dapat menjelajahi peta secara manual.',
                     2: 'Lokasi perangkat tidak berhasil ditentukan.',
@@ -620,83 +646,11 @@ document.addEventListener('DOMContentLoaded', function () {
         );
     });
 
-    document.getElementById('shelter-search')?.addEventListener('submit', async function (event) {
-    event.preventDefault();
-
-    const query = document.getElementById('shelter').value.trim();
-    const shelterStatus = document.getElementById('shelter-status');
-
-    if (!query) {
-        shelterStatus.textContent = 'Masukkan nama shelter atau wilayah terlebih dahulu.';
-        return;
-    }
-
-    shelterStatus.textContent = 'Sedang mencari shelter...';
-
-    try {
-        const params = new URLSearchParams({ q: query });
-        const response = await fetch(`/api/shelters?${params.toString()}`, {
-            headers: { Accept: 'application/json' }
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.message || 'Pencarian gagal.');
-        }
-
-        shelterStatus.replaceChildren();
-
-        const message = document.createElement('p');
-        message.textContent = result.message;
-        shelterStatus.appendChild(message);
-
-        result.data.forEach((shelter) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'mt-2 block w-full rounded-lg border border-emerald-100 p-3 text-left';
-            button.textContent = shelter.name + (shelter.address ? ' — ' + shelter.address : '') +
-                (result.data_type === 'simulation' ? ' · Data Simulasi' : '');
-
-            button.addEventListener('click', () => {
-                const lat = Number(shelter.latitude);
-                const lng = Number(shelter.longitude);
-
-                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-                map.setView([lat, lng], 15);
-
-                const popupContent = document.createElement('div');
-                const name = document.createElement('strong');
-                name.textContent = shelter.name;
-                popupContent.appendChild(name);
-                if (result.data_type === 'simulation') {
-                    const note = document.createElement('p');
-                    note.textContent = 'Data Simulasi — bukan shelter resmi';
-                    note.className = 'mt-1 text-xs text-amber-800';
-                    popupContent.appendChild(note);
-                } else {
-                    const provenance = document.createElement('p');
-                    provenance.textContent = (shelter.source || 'Sumber belum dicatat') +
-                        (shelter.verified_at ? ' · diverifikasi' : ' · belum diverifikasi');
-                    provenance.className = 'mt-1 text-xs text-slate-600';
-                    popupContent.appendChild(provenance);
-                }
-
-                L.popup().setLatLng([lat, lng]).setContent(popupContent).openOn(map);
-            });
-
-            shelterStatus.appendChild(button);
-        });
-    } catch (error) {
-        shelterStatus.textContent = 'Pencarian gagal. Periksa koneksi server lalu coba lagi.';
-    }
-});
 
     requestAnimationFrame(function () {
         map.invalidateSize();
     });
-});
+}, { once: true });
 </script>
 
 

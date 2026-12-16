@@ -1,0 +1,9 @@
+# Editorial workflow for educational content
+
+The Laravel source owns the educational pages. The public routes are informasi-banjir, informasi-longsor and panduan-kesiapsiagaan, with matching Blade templates under resources/views and assets under public. The shared preparedness menu links to these routes. The Flutter app has its own implemented preparedness navigation. Check the mobile destination inventory when a change affects shared wording or links. The news CMS and official news catalog retain their separate publishing workflow.
+
+1. Author an edit on a reviewed change branch. Record the exact claim, jurisdiction, source owner, direct source link, publication or revision date, and access date. Use the relevant government, disaster-management or weather authority for safety guidance. Record provenance and license for media. Keep unverifiable claims out of publishable copy.
+2. Ask an independent reviewer to confirm that the source supports each changed claim and that the scope, labels, language and attribution remain accurate. Review public navigation, contrast and keyboard access and check the same claims on implemented mobile surfaces.
+3. Publish through the existing reviewed application build and release process. Before merging, run route/render tests and isolated asset checks. Verify new links and bundled assets. Identify any surface whose publication needs a separate reviewed release.
+4. For corrections, cite the replaced claim and new source in the change history. Recheck sources before each content release and when the responsible authority changes its guidance. Record the review disposition so the next editor can trace it.
+5. Revert the exact reviewed content change through the same release process if a correction must be withdrawn. Verify the previous rendering and attribution. Git retains change history and review context. Keep official news edits and archival operations in the news CMS.

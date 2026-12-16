@@ -13,7 +13,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "laravel/boost": "~2.10",
+        "laravel/boost": "^2.10",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",
@@ -34,14 +34,7 @@
         }
     },
     "scripts": {
-        "setup": [
-            "composer install",
-            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
-            "@php artisan migrate --force",
-            "npm install --ignore-scripts",
-            "npm run build"
-        ],
+        "setup": "@php -r \"fwrite(STDOUT, 'Review docs/SETUP.md for dependency, environment, build and database steps.'.PHP_EOL);\"",
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"

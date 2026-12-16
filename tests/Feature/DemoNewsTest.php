@@ -48,18 +48,22 @@ class DemoNewsTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSee('Berita Kebencanaan')
+            ->assertSee('Berita')
             ->assertSee('href="'.route('berita-kebencanaan').'"', false)
-            ->assertSee('dashboard-warning-illustration-soft.png')
-            ->assertSee('dashboard-weather-illustration-soft.png')
-            ->assertSee('dashboard-soil-illustration-soft.png')
+            ->assertDontSee('dashboard-warning-illustration-soft.png')
+            ->assertDontSee('dashboard-weather-illustration-soft.png')
+            ->assertDontSee('dashboard-soil-illustration-soft.png')
             ->assertSee('dashboard-indonesia-map-soft.png');
 
         $html = $response->getContent();
 
         $this->assertSame(1, substr_count($html, 'href="'.route('berita-kebencanaan').'"'));
         $this->assertStringContainsString('<div class="sn-other-panel" id="sn-other-panel" data-sn-other-panel hidden>', $html);
-        $this->assertStringContainsString('<div class="sn-other-item is-planned" aria-disabled="true">', $html);
+        $this->assertStringContainsString('href="'.route('statistik-kejadian').'" class="sn-other-item', $html);
+        $this->assertStringNotContainsString('is-planned', $html);
+        $this->assertStringContainsString('class="dash-alert-mark dash-icon-well dash-icon-well--warning"', $html);
+        $this->assertStringContainsString('class="dash-weather-mark dash-icon-well dash-icon-well--weather', $html);
+        $this->assertStringContainsString('class="dash-soil-mark dash-icon-well dash-icon-well--emerald"', $html);
         $this->assertStringContainsString('<span class="dash-stat-mark" aria-hidden="true"><svg viewBox="0 0 24 24"', $html);
         $this->assertStringContainsString('<span class="dash-shelter-mark" aria-hidden="true"><svg viewBox="0 0 24 24"', $html);
         $this->assertStringContainsString('<span class="dash-pin" aria-hidden="true"><svg viewBox="0 0 24 24"', $html);

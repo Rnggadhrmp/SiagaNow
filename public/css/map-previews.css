@@ -1,0 +1,60 @@
+.sn-map-popup .leaflet-popup-content-wrapper,
+.sn-map-popup .leaflet-popup-tip {
+    background: var(--sn-card-bg, var(--sn-paper));
+    color: var(--sn-ink);
+}
+.sn-map-popup .leaflet-popup-content {
+    margin: 15px 21px 14px 15px;
+    font: 12px/1.5 Poppins, sans-serif;
+    overflow-wrap: anywhere;
+}
+.sn-map-popup strong { display: block; font-size: 13px; }
+.sn-map-popup small { display: block; font-size: 11px; color: var(--sn-muted); }
+.sn-preview-heading { display: flex; gap: 10px; align-items: center; }
+.sn-preview-thumb {
+    display: grid;
+    place-items: center;
+    flex: 0 0 52px;
+    height: 48px;
+    background: var(--sn-surface-mint);
+    border-radius: 9px;
+    overflow: hidden;
+    font-size: 25px;
+}
+.sn-preview-thumb img { width: 100%; height: 48px; object-fit: cover; }
+.sn-preview-stock { margin-top: 9px; }
+.sn-preview-details progress {
+    display: block;
+    width: 100%;
+    height: 9px;
+    margin: 4px 0;
+    accent-color: var(--stock-color, #08785e);
+}
+.sn-preview-details[data-tone="limited"] { --stock-color: #ba7106; }
+.sn-preview-details[data-tone="full"] { --stock-color: #bf3838; }
+.sn-preview-details progress::-webkit-progress-value { background-color: var(--stock-color, #08785e); }
+.sn-area-pin { color: #08785e; filter: drop-shadow(0 1px 3px #123a3144); }
+.sn-preview-facilities { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0; font-size: 11px; }
+.sn-preview-pin {
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #08785e;
+    color: white;
+    padding: 4px;
+    box-shadow: 0 2px 5px #10291f55;
+}
+.sn-preview-pin--limited { background: #ba7106; }
+.sn-preview-pin--full { background: #bf3838; }
+.sn-preview-pin.is-selected { outline: 3px solid var(--sn-emerald-bright); }
+@media (prefers-reduced-motion: no-preference) {
+    .sn-preview-pin.is-selected { animation: sn-pin-pulse 1.4s ease-out 3; }
+}
+@keyframes sn-pin-pulse {
+    from { box-shadow: 0 0 0 3px #10b98199; }
+    to { box-shadow: 0 0 0 13px #10b98100; }
+}
+body[data-page="maps"] #shelter-status button[aria-pressed="true"] {
+    border-color: var(--sn-emerald-bright) !important;
+    background: var(--sn-surface-mint) !important;
+}
+#shelter-status button small { display: block; }

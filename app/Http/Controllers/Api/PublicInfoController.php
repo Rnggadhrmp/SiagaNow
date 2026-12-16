@@ -4,21 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\BmkgForecastService;
-use App\Services\FloodDetectionService;
 use App\Models\NewsArticle;
-use App\Models\DonationCampaign;
+use App\Services\OfficialNewsCatalog;
+use App\Services\ResidentTraining;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class PublicInfoController extends Controller
 {
-    public function home(BmkgForecastService $forecastService, FloodDetectionService $floodDetection): JsonResponse
+    public function home(BmkgForecastService $forecastService): JsonResponse
     {
         $demoMode = (bool) config('siaganow.demo_mode');
         $forecast = $forecastService->getForecast();
+        $training = app(ResidentTraining::class)->read();
         $statistics = $demoMode
-            ? array_merge(config('siaganow.demo_statistics'), ['data_type' => 'simulation'])
-            : ['data_type' => 'unavailable', 'message' => 'Sumber statistik kejadian terverifikasi belum terhubung.'];
+            ? array_merge($training['statistics'] ?? config('siaganow.demo_statistics'), ['data_type' => 'simulation'])
+            : ['data_type' => 'unavailable', 'message' => 'Statistik kejadian terverifikasi belum tersedia.'];
 
         return response()->json([
             'data_type' => $forecast['data_type'],
@@ -32,12 +32,12 @@ class PublicInfoController extends Controller
             ]),
             'weather_forecast' => $forecast,
             'statistics' => $statistics,
-            'flood_detection' => $floodDetection->summary(),
+            ...($training ? ['training' => \Illuminate\Support\Arr::except($training, ['statistics', 'articles'])] : []),
             'warning' => [
                 'status' => 'unknown',
                 'active' => false,
                 'title' => null,
-                'message' => 'Status peringatan tidak diperiksa oleh endpoint prakiraan ini. Periksa peringatan BMKG atau BPBD secara terpisah.',
+                'message' => 'Periksa peringatan di lokasi Anda atau ikuti informasi resmi BMKG dan BPBD.',
                 'source' => null,
             ],
             'demo_mode' => $demoMode,
@@ -51,37 +51,63 @@ class PublicInfoController extends Controller
         return response()->json($forecast, $forecast['status'] === 'unavailable' ? 503 : 200);
     }
 
-    public function news(Request $request): JsonResponse
+    public function news(\Illuminate\Http\Request $request): JsonResponse
     {
-        $articles = NewsArticle::published()->latest('published_at')->limit(50)->get();
-        if ($articles->isNotEmpty()) {
+        $request->validate(['page' => 'sometimes|integer|min:1|max:100000']);
+        $query = NewsArticle::published()->latest('published_at')->latest('id');
+        $training = app(ResidentTraining::class);
+        $page = $training->read() ? $training->newsPage($query, 50) : $query->simplePaginate(50);
+        $articles = $page->getCollection();
+        if ($articles->isNotEmpty() || $page->currentPage() > 1) {
             return response()->json([
-                'data' => $articles->map(fn (NewsArticle $article) => [
-                    'id' => $article->id,
-                    'title' => $article->title,
-                    'summary' => $article->summary,
-                    'published_at' => $article->published_at?->toIso8601String(),
-                    'location' => null,
-                    'source' => $article->is_simulation ? 'Contoh Data SiagaNow' : $article->source_name,
-                    'source_url' => $article->source_url,
-                    'image_url' => $article->image_path
-                        ? $request->getSchemeAndHttpHost().'/storage/'.ltrim($article->image_path, '/')
-                        : null,
-                    'image_caption' => $article->image_alt,
-                    'is_simulated' => $article->is_simulation,
-                    'url' => route('news.show', $article->slug),
-                ])->values(),
+                'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
+                'data' => $articles->map(function (NewsArticle $article): array {
+                    $official = $article->officialSource();
+                    $base = [
+                        'id' => $article->exists ? $article->id : $article->slug,
+                        'title' => $article->title,
+                        'summary' => $article->summary,
+                        'published_at' => $article->published_at?->toIso8601String(),
+                        'location' => $article->resolvedLocation(),
+                        'source' => ! $article->exists ? $article->source_name : ($article->is_simulation ? 'Contoh Data SiagaNow' : $article->source_name),
+                        'source_url' => $article->publicSourceUrl(),
+                        'image_url' => $article->exists ? \App\Services\NewsMedia::publicUrl($article) : $article->fallbackImageUrl(),
+                        'image_caption' => $article->image_alt,
+                        'is_simulated' => $article->is_simulation,
+                        'url' => route('news.show', $article->slug),
+                    ];
+
+                    if ($official !== null) {
+                        return $base + [
+                            'official_source' => [
+                                'publisher' => $official['publisher'],
+                                'published_on' => $official['date'],
+                                'url' => $official['url'],
+                                'classification' => $official['category'],
+                                'is_archive' => true,
+                            ],
+                        ];
+                    }
+
+                    return $base + [
+                        'excerpt' => $article->summary,
+                        'content' => $article->body,
+                        'body' => $article->body,
+                        'category' => $article->category,
+                    ];
+                })->values(),
                 'data_type' => 'database',
                 'source' => 'SiagaNow',
                 'message' => 'Artikel ini dikelola SiagaNow; periksa sumber per artikel.',
             ]);
         }
 
-        if (!config('siaganow.demo_mode')) {
+        if (! config('siaganow.demo_mode') || app(ResidentTraining::class)->read() !== null
+            || NewsArticle::whereIn('slug', array_keys(app(OfficialNewsCatalog::class)->entries()))->exists()) {
             return response()->json([
                 'data' => [],
                 'data_type' => 'unavailable',
-                'message' => 'Sumber berita terverifikasi belum terhubung.',
+                'message' => 'Berita terverifikasi belum tersedia.',
             ]);
         }
 
@@ -93,19 +119,4 @@ class PublicInfoController extends Controller
         ]);
     }
 
-    public function donationCampaigns(): JsonResponse
-    {
-        $campaigns = DonationCampaign::publiclyActive()->latest('verified_at')->limit(50)->get([
-            'id', 'title', 'slug', 'description', 'organizer', 'target_amount',
-            'source_name', 'source_url', 'starts_at', 'ends_at', 'verified_at', 'updated_at',
-        ]);
-
-        return response()->json([
-            'data' => $campaigns,
-            'data_type' => 'database',
-            'source' => 'SiagaNow — program terverifikasi',
-            'message' => 'Pembayaran dalam aplikasi tidak tersedia; API ini tidak mencatat transaksi.',
-            'updated_at' => now()->toIso8601String(),
-        ]);
-    }
 }

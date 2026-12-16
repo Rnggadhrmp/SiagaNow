@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\WebAccountLogin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -56,7 +57,7 @@ class AuthController extends Controller
             ->with('success', 'Registrasi berhasil. Selamat datang di SiagaNow!');
     }
 
-    public function login(Request $request)
+    public function login(Request $request, WebAccountLogin $login)
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -65,16 +66,19 @@ class AuthController extends Controller
 
         $remember = $request->boolean('remember');
 
-        if (Auth::attempt($credentials, $remember)) {
-            if ((Auth::user()->account_status ?? 'active') !== 'active') {
-                Auth::logout();
+        $suspended = false;
+        if ($login->attempt($credentials, $remember, static function (User $user) use (&$suspended): bool {
+            $suspended = ($user->account_status ?? 'active') !== 'active';
 
-                return back()->withErrors(['email' => 'Akun ini sedang dinonaktifkan.']);
-            }
-
+            return ! $suspended;
+        })) {
             $request->session()->regenerate();
 
             return redirect()->intended('/');
+        }
+
+        if ($suspended) {
+            return back()->withErrors(['email' => 'Akun ini sedang dinonaktifkan.']);
         }
 
         return back()

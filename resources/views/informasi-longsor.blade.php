@@ -1,81 +1,151 @@
+@php($guide = app(\App\Services\ResidentGuides::class)->all()['topics']['longsor'])
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @include('partials.favicons')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Informasi Tanah Longsor | SiagaNow</title>
     <meta name="description" content="Mengenal tanda dan langkah kesiapsiagaan menghadapi tanah longsor.">
-    @vite(['resources/css/app.css'])
+
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/landslide-page.css') }}">
 </head>
-<body data-page="landslide">
-    @include('partials.site-navbar')
+<body data-page="landslide" class="min-h-screen">
 
-    <main class="ls-main" aria-labelledby="ls-page-title">
-        <section class="ls-overview">
-            <h1 class="ls-title" id="ls-page-title">
-                <span class="ls-title-icon" aria-hidden="true"><img src="{{ asset('images/figma-landslide-title-icon.svg') }}" alt=""></span>
-                Mengenal Bencana Tanah Longsor
-            </h1>
+@include('partials.topo-background')
 
-            <figure class="ls-banner">
-                <img src="{{ asset('images/figma-landslide-banner.png') }}" alt="Material longsor di lereng dekat rumah" fetchpriority="high">
-            </figure>
+@include('partials.site-navbar')
 
-            <div class="ls-intro">
-                <p>Tanah longsor adalah peristiwa bergeraknya massa tanah, batuan, atau material lainnya menuruni lereng akibat kondisi lereng yang tidak stabil, yang dapat terjadi secara tiba-tiba dan membahayakan manusia serta lingkungan. Bencana ini umumnya dipicu oleh hujan deras, kondisi tanah yang labil, erosi, atau aktivitas manusia seperti penebangan pohon. Tanah longsor dapat menyebabkan kerusakan rumah, jalan, lahan pertanian, serta mengancam keselamatan masyarakat di sekitarnya.</p>
-                <img src="{{ asset('images/figma-landslide-info-art.png') }}" alt="" aria-hidden="true">
-            </div>
-        </section>
+<main class="sn-subpage" aria-labelledby="ls-page-title">
 
-        <div class="ls-lower-grid">
-            <div class="ls-left-column">
-                <section class="ls-panel ls-actions" aria-labelledby="ls-actions-title">
-                    <div class="ls-panel-heading ls-actions-heading">
-                        <img src="{{ asset('images/figma-landslide-action-heading.png') }}" alt="" aria-hidden="true">
-                        <h2 id="ls-actions-title">Apa yang harus dilakukan ketika Terjadi Tanah Longsor?</h2>
+    <!-- Compact Operational Header Bar -->
+    <section class="sn-op-header bento-card" data-reveal data-reveal-delay="0">
+        <div class="sn-op-header-copy">
+            <span class="sn-op-eyebrow">
+                <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                Edukasi Kebencanaan · Sumatera Barat
+            </span>
+            <h1 id="ls-page-title">Mengenal Bencana Tanah Longsor</h1>
+            <p class="sn-op-sub">Kenali tanda awal pergerakan tanah, langkah penyelamatan cepat, serta upaya mitigasi lereng di sekitar tempat tinggal Anda.</p>
+        </div>
+        <div class="sn-op-actions">
+            <span class="sn-op-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 6.5-11 4.5 7 2.5-3.5L21 19H3Z"/></svg>
+                Panduan Tanah Longsor
+            </span>
+            <a class="sn-op-btn" href="{{ route('panduan-kesiapsiagaan') }}">
+                Panduan Kesiapsiagaan <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Visual Banner & Definition Card -->
+    <section class="edu-hero-bento bento-card" data-reveal data-reveal-delay="50" aria-label="Gambaran umum tanah longsor">
+        <figure class="edu-banner-frame">
+            <img src="{{ asset('images/figma-landslide-banner.png') }}" alt="Material longsor di lereng dekat rumah" fetchpriority="high">
+            <figcaption class="edu-banner-overlay">
+                <span class="edu-banner-badge">SIAGA LONGSOR</span>
+                <h2>Waspadai Lereng &amp; Retakan Tanah Sejak Dini</h2>
+                <p>Pergerakan massa tanah dapat terjadi tiba-tiba saat hujan lebat mengguyur lereng yang labil.</p>
+            </figcaption>
+        </figure>
+
+        <div class="edu-intro-box">
+            <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 19 6.5-11 4.5 7 2.5-3.5L21 19H3Z" fill="currentColor" fill-opacity="0.16"/><path d="M12 8v3"/></svg>
+            </span>
+            <p>{{ $guide['summary'] }}</p>
+        </div>
+    </section>
+
+    <!-- 2-Column Balanced Guidance Grid -->
+    <div class="edu-split-grid">
+        <div class="edu-stack-col">
+            <section class="edu-card bento-card" data-reveal data-reveal-delay="90" aria-labelledby="ls-actions-title">
+                <div class="edu-card-head">
+                    <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.16"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    </span>
+                    <div>
+                        <span class="edu-card-kicker">Respons Cepat</span>
+                        <h2 id="ls-actions-title">{{ $guide['sections'][1]['title'] }}</h2>
                     </div>
-                    <ul class="ls-action-list">
-                        <li>Segera evakuasi ke tempat yang lebih aman dan menjauh dari lereng.</li>
-                        <li>Jika berada di dalam rumah dan mendengar suara gemuruh, segera keluar menuju tempat yang lapang dan jauh dari arah longsoran.</li>
-                        <li>Jika berada di luar, jauhi lereng, tebing, dan aliran material longsor.</li>
-                    </ul>
-                </section>
-
-                <section class="ls-panel ls-before" aria-labelledby="ls-before-title">
-                    <div class="ls-panel-heading ls-before-heading">
-                        <img src="{{ asset('images/figma-landslide-pre-disaster-heading.png') }}" alt="" aria-hidden="true">
-                        <span class="ls-megaphone" aria-hidden="true"><img src="{{ asset('images/figma-landslide-pre-icon.svg') }}" alt=""></span>
-                        <h2 id="ls-before-title">Pra-Bencana</h2>
-                    </div>
-                    <ul class="ls-number-list">
-                        <li>Ketahui apakah rumah atau lingkungan berada di dekat lereng/tebing yang rawan.</li>
-                        <li>Waspadai retakan tanah, pohon atau tiang yang miring, serta munculnya rembesan air di lereng.</li>
-                        <li>Hindari menebang pohon sembarangan dan tanam vegetasi yang memiliki akar kuat.</li>
-                    </ul>
-                </section>
-            </div>
-
-            <section class="ls-panel ls-tips" aria-labelledby="ls-tips-title">
-                <div class="ls-panel-heading ls-tips-heading">
-                    <img src="{{ asset('images/figma-landslide-tips-heading.png') }}" alt="" aria-hidden="true">
-                    <h2 id="ls-tips-title">Tips Mitigasi</h2>
                 </div>
-                <ul class="ls-number-list">
-                    <li>Kenali daerah rawan longsor di sekitar tempat tinggal.</li>
-                    <li>Tanam pohon atau vegetasi berakar kuat untuk membantu memperkuat tanah.</li>
-                    <li>Jaga saluran air tetap bersih agar air tidak menggenang di lereng.</li>
-                    <li>Hindari memotong atau menggali lereng secara sembarangan.</li>
-                    <li>Perhatikan retakan pada tanah atau bangunan sebagai tanda awal longsor.</li>
-                    <li>Siapkan jalur dan tempat evakuasi yang aman, serta tas siaga bencana berisi kebutuhan penting.</li>
-                    <li>Pantau informasi cuaca dan peringatan dini, terutama saat hujan deras. Segera mengungsi jika kondisi lereng menunjukkan tanda-tanda longsor.</li>
-                </ul>
-                <img class="ls-tips-art" src="{{ asset('images/figma-landslide-pre-disaster-art.png') }}" alt="" aria-hidden="true">
+                <ol class="edu-step-list">
+                    <li>{{ $guide['sections'][1]['items'][0] }}</li>
+                    <li>{{ $guide['sections'][1]['items'][1] }}</li>
+                    <li>{{ $guide['sections'][1]['items'][2] }}</li>
+                </ol>
+            </section>
+
+            <section class="edu-card bento-card" data-reveal data-reveal-delay="130" aria-labelledby="ls-before-title">
+                <div class="edu-card-head">
+                    <span class="edu-icon-well edu-icon-well--teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z" fill="currentColor" fill-opacity="0.14"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <div>
+                        <span class="edu-card-kicker">Kesiapsiagaan Awal</span>
+                        <h2 id="ls-before-title">{{ $guide['sections'][0]['title'] }}</h2>
+                    </div>
+                </div>
+                <ol class="edu-step-list">
+                    <li>{{ $guide['sections'][0]['items'][0] }}</li>
+                    <li>{{ $guide['sections'][0]['items'][1] }}</li>
+                    <li>{{ $guide['sections'][0]['items'][2] }}</li>
+                </ol>
             </section>
         </div>
-    </main>
 
-    <footer class="ls-footer">SiagaNow — Kesiapsiagaan Bencana Tanah Longsor</footer>
+        <section class="edu-card bento-card" data-reveal data-reveal-delay="110" aria-labelledby="ls-tips-title">
+            <div class="edu-card-head">
+                <span class="edu-icon-well edu-icon-well--emerald" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" fill="currentColor" fill-opacity="0.16"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                </span>
+                <div>
+                    <span class="edu-card-kicker">Pencegahan Berkelanjutan</span>
+                    <h2 id="ls-tips-title">{{ $guide['sections'][2]['title'] }}</h2>
+                </div>
+            </div>
+            <ol class="edu-step-list">
+                <li>{{ $guide['sections'][2]['items'][0] }}</li>
+                <li>{{ $guide['sections'][2]['items'][1] }}</li>
+                <li>{{ $guide['sections'][2]['items'][2] }}</li>
+                <li>{{ $guide['sections'][2]['items'][3] }}</li>
+                <li>{{ $guide['sections'][2]['items'][4] }}</li>
+                <li>{{ $guide['sections'][2]['items'][5] }}</li>
+                <li>{{ $guide['sections'][2]['items'][6] }}</li>
+            </ol>
+        </section>
+    </div>
+
+    <aside class="edu-safety-card bento-card" data-reveal data-reveal-delay="170">
+        <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </span>
+        <div>
+            <strong>Catatan keselamatan:</strong>
+            Halaman ini berisi edukasi umum mengenai tanah longsor, bukan peringatan bahaya secara langsung. Untuk keadaan darurat, ikuti arahan petugas setempat dan informasi resmi dari BMKG, BNPB, atau BPBD.
+        </div>
+    </aside>
+
+</main>
+
+@include('partials.site-footer', ['footerContext' => 'Kesiapsiagaan Bencana Tanah Longsor'])
+
 </body>
 </html>

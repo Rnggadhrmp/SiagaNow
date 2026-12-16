@@ -5,6 +5,7 @@
 <html lang="id">
 
 <head>
+    @include('partials.favicons')
 
     <meta charset="UTF-8">
 
@@ -13,6 +14,20 @@
     <title>SiagaNow | Siaga Bencana, Selamat Bersama</title>
 
     <meta name="description" content="SiagaNow membantu masyarakat mendapatkan informasi kebencanaan, cuaca, shelter, dan kesiapsiagaan banjir serta tanah longsor.">
+
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
 
     <style>
 
@@ -924,80 +939,6 @@
 
         }
 
-        .donation-banner {
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: space-between;
-
-            gap: 20px;
-
-            padding: 24px;
-
-            border: 1px solid rgba(255,255,255,.8);
-
-            border-radius: 17px;
-
-            color: white;
-
-            background: linear-gradient(115deg, #075b47, #12866a);
-
-            box-shadow: 0 8px 24px rgba(8, 72, 53, .13);
-
-        }
-
-        .donation-title {
-
-            font-size: 19px;
-
-            font-weight: 900;
-
-        }
-
-        .donation-description {
-
-            margin-top: 8px;
-
-            max-width: 580px;
-
-            font-size: 12px;
-
-            line-height: 1.8;
-
-            color: #d3eee1;
-
-        }
-
-        .donation-button {
-
-            display: inline-block;
-
-            flex-shrink: 0;
-
-            padding: 13px 18px;
-
-            border-radius: 11px;
-
-            background: #f5fbf6;
-
-            color: var(--green-dark);
-
-            text-decoration: none;
-
-            font-size: 12px;
-
-            font-weight: 850;
-
-        }
-
-        .donation-button:hover {
-
-            background: #dff3e7;
-
-        }
-
         .footer {
 
             max-width: 1440px;
@@ -1048,7 +989,7 @@
 
             display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 13px;
 
-            border-left: 4px solid #16a875; border-radius: 10px; background: #f8fcf9;
+            border: 1px solid #d1e5da; border-radius: 10px; background: #f8fcf9;
 
             color: inherit; text-decoration: none; transition: background .15s, transform .15s;
 
@@ -1063,10 +1004,6 @@
         .sn-other-desc { display: block; margin-top: 4px; color: var(--text-muted); font-size: 11px; line-height: 1.55; }
 
         .sn-other-tag { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 999px; background: #fff3d8; color: #8a5a08; font-size: 9px; font-weight: 800; }
-
-        .sn-other-item.is-planned { cursor: default; opacity: .86; }
-
-        .sn-other-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e0eee6; color: var(--text-muted); font-size: 11px; line-height: 1.6; }
 
         .sn-other-trigger:focus-visible, .sn-other-item:focus-visible { outline: 3px solid #f0b429; outline-offset: 3px; }
 
@@ -1238,24 +1175,6 @@
 
             }
 
-            .donation-banner {
-
-                align-items: flex-start;
-
-                flex-direction: column;
-
-                padding: 20px;
-
-            }
-
-            .donation-button {
-
-                width: 100%;
-
-                text-align: center;
-
-            }
-
             .panel-padding {
 
                 padding: 16px;
@@ -1266,11 +1185,13 @@
 
     </style>
 
-@vite(['resources/css/app.css', 'resources/js/maps.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/maps.js'])
 <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
 </head>
 
 <body data-page="home">
+
+@include('partials.topo-background')
 
 <div class="page-shell">
 
@@ -1280,19 +1201,7 @@
 
 @include('partials.dashboard-home')
 
-    <footer class="footer">
-
-        <p class="font-bold">SiagaNow — Siaga Bencana, Selamat Bersama</p>
-
-        <p>
-
-            Platform informasi kesiapsiagaan banjir dan tanah longsor.
-
-            Informasi risiko dan peringatan harus merujuk pada sumber resmi.
-
-        </p>
-
-    </footer>
+    @include('partials.site-footer')
 
 </div>
 

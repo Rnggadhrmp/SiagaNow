@@ -25,11 +25,16 @@ return new class extends Migration
 
     public function down(): void
     {
+        // InnoDB may use the composite index to support the user foreign key.
+        Schema::table('family_members', function (Blueprint $table) {
+            $table->dropForeign(['user_id']);
+        });
+
         Schema::table('family_members', function (Blueprint $table) {
             $table->dropIndex(['user_id', 'family_group_id']);
             $table->dropUnique(['invite_code_hash']);
-            $table->dropConstrainedForeignId('user_id');
             $table->dropColumn([
+                'user_id',
                 'notes',
                 'check_in_at',
                 'last_check_in_request_id',

@@ -11,7 +11,8 @@ class ManagedSafetyInfoController extends Controller
 {
     public function alerts(): JsonResponse
     {
-        $alerts = AdminAlert::publiclyActive()->latest('verified_at')->limit(100)->get([
+        $evaluatedAt = now();
+        $alerts = AdminAlert::publiclyActive($evaluatedAt)->latest('verified_at')->limit(100)->get([
             'id', 'title', 'hazard_type', 'risk_level', 'affected_area', 'description',
             'area_geojson', 'source_name', 'source_url', 'starts_at', 'expires_at', 'verified_at', 'updated_at',
         ]);
@@ -20,7 +21,7 @@ class ManagedSafetyInfoController extends Controller
             'data' => $alerts,
             'data_type' => 'database',
             'source' => 'SiagaNow — informasi yang telah diverifikasi petugas',
-            'updated_at' => now()->toIso8601String(),
+            'updated_at' => $evaluatedAt->toIso8601String(),
         ]);
     }
 

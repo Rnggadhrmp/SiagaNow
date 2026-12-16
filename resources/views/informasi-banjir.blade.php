@@ -1,1201 +1,201 @@
+@php($guide = app(\App\Services\ResidentGuides::class)->all()['topics']['banjir'])
 <!DOCTYPE html>
-
-
-
 <html lang="id">
-
-
-
 <head>
-
-
-
-<meta charset="UTF-8">
-
-
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-
-
-<title>Informasi Bencana Banjir | SiagaNow</title>
-
-
-
-<meta name="description" content="Panduan edukasi banjir dan kesiapsiagaan dari SiagaNow.">
-
-
-
-<style>
-
-
-
-:root{--forest:#075b49;--dark:#064b3d;--line:#cfe3d8;--ink:#153f36;--main:#0b795d;--soft:#d9f0e5;--pale:#eff8f2;--text:#123d35;--muted:#648078}
-
-
-
-*{box-sizing:border-box}
-
-
-
-body{margin:0;color:#173d34;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 12% 0%,rgba(189,231,216,.9) 0,transparent 35%),linear-gradient(145deg,#e5f5ec,#f8fbf8 55%,#c5e8d8)}
-
-
-
-.landscape{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 12% 0%,rgba(189,231,216,.7) 0,transparent 35%),linear-gradient(145deg,#e5f5ec,#b8e0cf 55%,#75bda0)}
-
-
-
-.page-shell{min-height:100vh;padding:20px 16px 42px}
-
-
-
-.sn-header{box-sizing:border-box;width:100%;max-width:1440px;margin:0 auto 24px;padding:13px 20px;display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.72);border-radius:19px;background:rgba(238,250,243,.92);box-shadow:0 8px 28px rgba(12,83,64,.09);backdrop-filter:blur(12px);position:relative;z-index:1300}
-
-
-
-.sn-navigation{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
-
-
-
-.sn-brand-symbol{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;background:var(--forest);color:#fff;flex-shrink:0}
-
-
-
-.sn-nav{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:12px 15px;border:1px solid #d1e5da;border-radius:12px;background:#fff;color:var(--forest);text-decoration:none;font-family:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
-
-
-
-.sn-nav:hover{background:#e7f6ed;border-color:#b9d9c8;transform:translateY(-1px)}
-
-
-
-.sn-nav.active,.sn-nav[aria-expanded="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
-
-
-
-.sn-other-wrap{position:relative;display:inline-flex;align-items:center}
-
-
-
-.sn-other-trigger{font-family:inherit;cursor:pointer}
-
-
-
-.sn-other-chevron{transition:transform .18s ease;flex-shrink:0}
-
-
-
-.sn-other-panel{position:absolute;z-index:1400;top:calc(100% + 12px);right:0;width:min(760px,calc(100vw - 32px));padding:20px;border:1px solid #d3e7dc;border-radius:18px;background:rgba(255,255,255,.98);box-shadow:0 22px 55px rgba(4,55,43,.20);color:var(--ink);backdrop-filter:blur(12px)}
-
-
-
-.sn-other-panel[hidden]{display:none}
-
-
-
-.sn-other-panel-heading{margin:0 0 14px;color:#07805f;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
-
-
-
-.sn-other-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
-
-
-
-.sn-other-current{cursor:default;}
-
-.sn-other-current:hover{background:#f8fcf9;transform:none;}
-
-.sn-other-item{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:13px;border:0;border-left:4px solid #16a875;border-radius:10px;background:#f8fcf9;color:inherit;text-decoration:none;text-align:left}
-
-
-
-a.sn-other-item{cursor:pointer;transition:background .15s ease,transform .15s ease}
-
-
-
-a.sn-other-item:hover{background:#edf8f1;transform:translateY(-1px)}
-
-
-
-.sn-other-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:9px;background:#e2f5eb;color:#08745a;font-size:19px;font-weight:800}
-
-
-
-.sn-other-title{display:block;color:var(--forest);font-size:13px;font-weight:850;line-height:1.4}
-
-
-
-.sn-other-desc{display:block;margin-top:4px;color:#648078;font-size:11px;line-height:1.55}
-
-
-
-.sn-other-tag{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:999px;background:#fff3d8;color:#8a5a08;font-size:9px;font-weight:800}
-
-
-
-.sn-other-footer{margin-top:14px;padding-top:12px;border-top:1px solid #e0eee6;color:#648078;font-size:11px;line-height:1.6}
-
-
-
-.sn-other-trigger:focus-visible,.sn-other-item:focus-visible{outline:3px solid #f0b429;outline-offset:3px}
-
-
-
-.content{max-width:1440px;margin:0 auto}
-
-
-
-.hero-card{padding:22px;border:1px solid rgba(255,255,255,.85);border-radius:20px;background:rgba(255,255,255,.92);box-shadow:0 10px 28px rgba(7,91,73,.07)}
-
-
-
-.section-title{display:flex;align-items:center;gap:12px;margin:0 0 12px;color:var(--dark);font-size:clamp(23px,3vw,34px);font-weight:850}
-
-
-
-.title-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#d0f0e2;font-size:27px;flex-shrink:0}
-
-
-
-.flood-banner{min-height:210px;border-radius:12px;display:flex;align-items:flex-end;padding:24px;background:linear-gradient(0deg,#03312bbf,transparent 80%),linear-gradient(135deg,#79c6b4,#d4eee2 45%,#559f91 46%,#247d75 70%,#d7eadd);box-shadow:0 3px 5px #0003}
-
-
-
-.banner-caption{color:white;font-size:clamp(22px,3vw,32px);font-weight:900;text-shadow:0 2px 6px #0008}
-
-
-
-.intro{margin-top:14px;padding:18px 22px;border:1px solid #d2e9de;border-radius:12px;background:linear-gradient(110deg,#e7f8effa,#d2f1e2eb);font-size:clamp(16px,1.6vw,20px);line-height:1.55}
-
-
-
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;align-items:stretch}
-
-
-
-.info-card{padding:18px;border:1px solid #ffffffdf;border-radius:14px;background:#e8f9f1f5;box-shadow:0 5px 12px #06463821}
-
-
-
-.info-card.white{background:#fffffffa}
-
-
-
-.card-heading{min-height:68px;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:10px;color:var(--dark);background:linear-gradient(110deg,#c9efdf,#e8f8ef);font-size:20px;font-weight:850}
-
-
-
-.card-heading span{font-size:25px}
-
-
-
-.number-list{list-style:none;counter-reset:steps;padding:0;margin:0}
-
-
-
-.number-list li{counter-increment:steps;position:relative;padding:4px 0 13px 42px;line-height:1.45}
-
-
-
-.number-list li:before{content:counter(steps);position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:white;font-weight:800}
-
-
-
-.safety-note{margin-top:20px;padding:16px 18px;border-left:5px solid #d99a35;border-radius:10px;background:#fff7e5;color:#634b1f;line-height:1.5}
-
-
-
-.footer-note{text-align:center;color:#f4fff8;margin:24px auto 0;font-size:13px;text-shadow:0 1px 3px #0006}
-
-
-
-@media(max-width:1024px){.sn-header{align-items:flex-start}}
-
-
-
-@media(max-width:850px){.info-grid{grid-template-columns:1fr}}
-
-
-
-@media(max-width:760px){.sn-header{padding:14px;gap:14px}.sn-navigation{width:100%;justify-content:flex-start;gap:7px}.sn-nav{min-height:38px;padding:9px 10px;font-size:11px;gap:5px}.sn-other-panel{left:0;right:auto;width:min(760px,calc(100vw - 24px));padding:15px}.sn-other-grid{grid-template-columns:1fr}}
-
-
-
-@media(max-width:520px){.page-shell{padding:12px 10px 28px}.sn-header{padding:12px}.sn-brand-symbol{width:48px;height:48px}.hero-card{padding:12px}.intro{padding:14px}.flood-banner{min-height:165px;padding:16px}.card-heading{font-size:18px}}
-
-
-
-.site-header-wrap{width:100%;max-width:1440px;margin:0 auto 24px;padding:0 16px}
-
-
-
-.sn-header{flex-wrap:nowrap}
-
-
-
-.sn-brand{display:flex;align-items:center;gap:12px;min-width:245px;flex:0 0 auto;color:var(--forest);text-decoration:none!important}
-
-
-
-.sn-brand:link,.sn-brand:visited,.sn-brand:hover,.sn-brand:active{color:var(--forest);text-decoration:none!important}
-
-
-
-.sn-brand-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
-
-
-
-.sn-brand-name{display:block;font-size:30px;font-weight:900;letter-spacing:-.8px;line-height:1;color:var(--forest)}
-
-
-
-.sn-brand-caption{display:block;font-size:13px;font-weight:600;line-height:1.3;color:#648078}
-
-
-
-.sn-nav:link,.sn-nav:visited{text-decoration:none!important}
-
-
-
-.sn-nav.active,.sn-nav[aria-expanded="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
-
-
-
-.content{max-width:1440px;margin:0 auto;padding:0 8px}
-
-
-
-.flood-banner{position:relative;isolation:isolate;min-height:clamp(260px,34vw,440px);overflow:hidden;align-items:flex-end;padding:clamp(22px,4vw,48px);background:#174f43}
-
-
-
-.flood-banner-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;z-index:-2}
-
-
-
-.banner-overlay{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(2,42,34,.83) 0%,rgba(2,42,34,.42) 54%,rgba(2,42,34,.08) 100%),linear-gradient(0deg,rgba(2,42,34,.45),transparent 60%)}
-
-
-
-.banner-caption{display:flex;flex-direction:column;gap:10px;max-width:760px;color:#fff}
-
-
-
-.banner-kicker{font-size:12px;letter-spacing:.18em;font-weight:900;color:#baf3d8}
-
-
-
-.banner-title{font-size:clamp(27px,4vw,48px);line-height:1.08;font-weight:900;text-shadow:0 2px 12px #0007}
-
-
-
-.banner-subtitle{font-size:clamp(14px,1.5vw,18px);line-height:1.5;font-weight:600;color:#effff7}
-
-
-
-.photo-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
-
-
-
-.photo-card{overflow:hidden;margin:0;border:1px solid #d2e9de;border-radius:16px;background:#fff;box-shadow:0 8px 22px rgba(6,70,56,.09)}
-
-
-
-.photo-card img{display:block;width:100%;height:clamp(190px,22vw,300px);object-fit:cover;background:#d8eee4}
-
-
-
-.photo-card figcaption{display:flex;flex-direction:column;gap:5px;padding:14px 16px 17px;line-height:1.5}
-
-
-
-.photo-card figcaption strong{color:var(--forest);font-size:16px}
-
-
-
-.photo-card figcaption span{color:var(--muted);font-size:13px}
-
-
-
-.photo-source{margin:10px 2px 0;color:#668278;font-size:11px;line-height:1.5}
-
-
-
-@media(max-width:1180px){.sn-header{flex-wrap:wrap}.sn-navigation{width:100%;justify-content:flex-start;flex-wrap:wrap}.sn-brand{min-width:0}}
-
-
-
-@media(max-width:850px){.info-grid,.photo-gallery{grid-template-columns:1fr}}
-
-
-
-@media(max-width:760px){.site-header-wrap{padding:0 4px}.sn-header{padding:14px;gap:14px;flex-wrap:wrap}.sn-brand-name{font-size:24px}.sn-brand-caption{font-size:11px}.sn-navigation{width:100%;justify-content:flex-start;gap:7px;flex-wrap:wrap}.sn-nav{min-height:38px;padding:9px 10px;font-size:12px;gap:5px}.sn-other-panel{left:0;right:auto;width:min(760px,calc(100vw - 24px));padding:15px}.sn-other-grid{grid-template-columns:1fr}.flood-banner{min-height:280px}}
-
-
-
-@media(max-width:520px){.page-shell{padding:12px 10px 28px}.sn-header{padding:12px}.sn-brand-symbol{width:48px;height:48px}.sn-brand-name{font-size:21px}.sn-navigation{gap:6px}.sn-nav{padding:8px 9px;font-size:11px}.hero-card{padding:12px}.intro{padding:14px}.flood-banner{min-height:250px;padding:18px}.banner-title{font-size:29px}.card-heading{font-size:18px}.photo-card img{height:210px}}
-
-
-
-/* Navbar disamakan dengan halaman Cek Risiko; konten halaman tidak diubah. */
-
-
-
-.site-header-wrap {
-
-
-
-    box-sizing: border-box;
-
-
-
-    width: 100%;
-
-
-
-    max-width: 1440px;
-
-
-
-    margin: 0 auto 24px;
-
-
-
-    padding: 0;
-
-
-
-}
-
-
-
-.sn-header {
-
-
-
-    box-sizing: border-box;
-
-
-
-    width: 100%;
-
-
-
-    max-width: 1440px;
-
-
-
-    margin: 0 auto;
-
-
-
-    padding: 13px 20px;
-
-
-
-    display: flex;
-
-
-
-    justify-content: space-between;
-
-
-
-    align-items: center;
-
-
-
-    gap: 22px;
-
-
-
-    flex-wrap: wrap;
-
-
-
-    border: 1px solid rgba(255,255,255,.72);
-
-
-
-    border-radius: 19px;
-
-
-
-    background: rgba(238,250,243,.92);
-
-
-
-    box-shadow: 0 8px 28px rgba(12,83,64,.09);
-
-
-
-    backdrop-filter: blur(12px);
-
-
-
-    position: relative;
-
-
-
-    z-index: 1300;
-
-
-
-}
-
-
-
-.sn-navigation {
-
-
-
-    display: flex;
-
-
-
-    align-items: center;
-
-
-
-    justify-content: flex-end;
-
-
-
-    gap: 8px;
-
-
-
-    flex-wrap: wrap;
-
-
-
-    min-width: 0;
-
-
-
-}
-
-
-
-.sn-brand {
-
-
-
-    display: flex;
-
-
-
-    align-items: center;
-
-
-
-    gap: 12px;
-
-
-
-    min-width: 245px;
-
-
-
-    flex: 0 0 auto;
-
-
-
-    color: var(--forest);
-
-
-
-    text-decoration: none !important;
-
-
-
-}
-
-
-
-.sn-brand:link, .sn-brand:visited, .sn-brand:hover, .sn-brand:active {
-
-
-
-    color: var(--forest);
-
-
-
-    text-decoration: none !important;
-
-
-
-}
-
-
-
-.sn-brand-symbol {
-
-
-
-    width: 60px;
-
-
-
-    height: 60px;
-
-
-
-    border-radius: 18px;
-
-
-
-    display: grid;
-
-
-
-    place-items: center;
-
-
-
-    background: var(--forest);
-
-
-
-    color: #fff;
-
-
-
-    flex-shrink: 0;
-
-
-
-}
-
-
-
-.sn-brand-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-
-
-
-.sn-brand-name {
-
-
-
-    display: block;
-
-
-
-    font-size: 30px;
-
-
-
-    font-weight: 900;
-
-
-
-    letter-spacing: -.8px;
-
-
-
-    line-height: 1;
-
-
-
-    color: var(--forest);
-
-
-
-}
-
-
-
-.sn-brand-caption {
-
-
-
-    display: block;
-
-
-
-    font-size: 13px;
-
-
-
-    font-weight: 600;
-
-
-
-    line-height: 1.3;
-
-
-
-    color: #648078;
-
-
-
-}
-
-
-
-.sn-nav {
-
-
-
-    display: inline-flex;
-
-
-
-    align-items: center;
-
-
-
-    justify-content: center;
-
-
-
-    gap: 8px;
-
-
-
-    min-height: 44px;
-
-
-
-    padding: 12px 15px;
-
-
-
-    border: 1px solid #d1e5da;
-
-
-
-    border-radius: 12px;
-
-
-
-    background: #fff;
-
-
-
-    color: var(--forest);
-
-
-
-    text-decoration: none;
-
-
-
-    font-family: inherit;
-
-
-
-    font-size: 14px;
-
-
-
-    font-weight: 700;
-
-
-
-    white-space: nowrap;
-
-
-
-    cursor: pointer;
-
-
-
-    transition: *background* .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-
-
-
-}
-
-
-
-.sn-nav:link, .sn-nav:visited { text-decoration: none !important; }
-
-
-
-.sn-nav:hover { background: #e7f6ed; border-color: #b9d9c8; transform: translateY(-1px); }
-
-
-
-.sn-nav.active, .sn-nav[aria-expanded="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
-
-
-
-.sn-other-wrap { position: relative; display: inline-flex; align-items: center; }
-
-
-
-.sn-other-trigger { font-family: inherit; cursor: pointer; }
-
-
-
-.sn-other-chevron { transition: transform .18s ease; flex-shrink: 0; }
-
-
-
-@media (max-width: 1024px) {
-
-
-
-    .sn-header { align-items: flex-start; }
-
-
-
-}
-
-
-
-@media (max-width: 1180px) {
-
-
-
-    .sn-header { flex-wrap: wrap; }
-
-
-
-    .sn-navigation { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
-
-
-
-    .sn-brand { min-width: 0; }
-
-
-
-}
-
-
-
-@media (max-width: 760px) {
-
-
-
-    .site-header-wrap { padding: 0; }
-
-
-
-    .sn-header { padding: 14px; gap: 14px; flex-wrap: wrap; }
-
-
-
-    .sn-brand-name { font-size: 24px; }
-
-
-
-    .sn-brand-caption { font-size: 11px; }
-
-
-
-    .sn-navigation { width: 100%; justify-content: flex-start; gap: 7px; flex-wrap: wrap; }
-
-
-
-    .sn-nav { min-height: 38px; padding: 9px 10px; font-size: 11px; gap: 5px; }
-
-
-
-    .sn-other-panel { left: 0; right: auto; width: min(760px, calc(100vw - 24px)); padding: 15px; }
-
-
-
-    .sn-other-grid { grid-template-columns: 1fr; }
-
-
-
-}
-
-
-
-@media (max-width: 520px) {
-
-
-
-    .sn-header { padding: 12px; }
-
-
-
-    .sn-brand-symbol { width: 48px; height: 48px; }
-
-
-
-    .sn-brand-name { font-size: 21px; }
-
-
-
-    .sn-navigation { gap: 6px; }
-
-
-
-    .sn-nav { padding: 8px 9px; font-size: 11px; }
-
-
-
-}
-
-
-
-</style>
-
-
-
-@vite(['resources/css/app.css'])
-<link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
+    @include('partials.favicons')
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informasi Bencana Banjir | SiagaNow</title>
+    <meta name="description" content="Panduan edukasi banjir dan kesiapsiagaan dari SiagaNow.">
+
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
 </head>
+<body data-page="flood" class="min-h-screen">
 
-
-
-<body data-page="flood">
-
-
-
-<div class="landscape" aria-hidden="true"></div>
-
-
-
-<div class="page-shell">
-
-
+@include('partials.topo-background')
 
 @include('partials.site-navbar')
 
-
-
-<main class="content">
-
-
-
-<section class="hero-card" aria-labelledby="page-title">
-
-
-
-<h1 class="section-title" id="page-title"><span class="title-icon">@include('partials.siaga-icon', ['name' => 'water'])</span>Mengenal Bencana Banjir</h1>
-
-
-
-<div class="flood-banner">
-
-
-
-<img class="flood-banner-photo" src="{{ asset('images/figma-dashboard-news.jpeg') }}" alt="Ilustrasi rumah terdampak banjir dari mockup SiagaNow; bukan dokumentasi kejadian terkini" loading="eager">
-
-
-
-<div class="banner-overlay"></div>
-
-
-
-<div class="banner-caption"><span class="banner-kicker">SIAGA BANJIR</span><span class="banner-title">Kenali Risiko, Siapkan Diri, Selamatkan Keluarga</span><span class="banner-subtitle">Kenali langkah aman sebelum, saat, dan setelah banjir.</span></div>
-
-
-
-</div>
-
-
-
-<div class="photo-gallery" aria-label="Foto dokumentasi bencana banjir">
-
-
-
-<figure class="photo-card">
-
-
-
-<img src="https://commons.wikimedia.org/wiki/Special:FilePath/Flood_in_Katingan_Regency.jpg" alt="Kondisi banjir di Kabupaten Katingan, Kalimantan Tengah" loading="lazy">
-
-
-
-<figcaption><strong>Dampak banjir</strong><span>Genangan dapat mengganggu aktivitas dan merusak lingkungan permukiman.</span></figcaption>
-
-
-
-</figure>
-
-
-
-<figure class="photo-card">
-
-
-
-<img src="https://commons.wikimedia.org/wiki/Special:FilePath/Flood_in_Tanah_Laut_Regency.jpg" alt="Banjir di Kabupaten Tanah Laut, Kalimantan Selatan" loading="lazy">
-
-
-
-<figcaption><strong>Waspada saat hujan deras</strong><span>Perhatikan kondisi sekitar dan ikuti arahan petugas setempat.</span></figcaption>
-
-
-
-</figure>
-
-
-
-</div>
-
-
-
-<p class="photo-source">Foto ilustrasi dari aset mockup SiagaNow; bukan dokumentasi atau informasi kondisi banjir secara langsung.</p>
-
-
-
-<div class="intro">Banjir adalah peristiwa ketika air menggenangi wilayah yang biasanya kering. Banjir dapat terjadi akibat hujan deras, luapan sungai, saluran drainase yang tersumbat, atau berkurangnya daerah resapan air. Dampaknya dapat berupa kerusakan rumah dan fasilitas umum, gangguan aktivitas, serta risiko keselamatan bagi masyarakat. Memahami langkah kesiapsiagaan membantu kita mengurangi risiko dan bertindak lebih aman saat banjir terjadi.</div>
-
-
-
-</section>
-
-
-
-<section class="info-grid" aria-label="Panduan kesiapsiagaan banjir">
-
-
-
-<article class="info-card"><h2 class="card-heading"><span>@include('partials.siaga-icon', ['name' => 'shelter'])</span>Apa yang harus dilakukan ketika terjadi banjir?</h2><ol class="number-list">
-
-
-
-<li>Utamakan keselamatan. Pindah ke tempat yang lebih tinggi atau menuju lokasi evakuasi yang telah ditetapkan.</li>
-
-
-
-<li>Ikuti arahan petugas dan informasi resmi dari pihak berwenang.</li>
-
-
-
-<li>Jauhi arus air, saluran drainase, sungai, serta kabel atau instalasi listrik yang terendam.</li>
-
-
-
-<li>Matikan listrik dari sumber utama hanya jika aman dilakukan; jangan menyentuh peralatan listrik saat berdiri di air.</li>
-
-
-
-<li>Jangan berjalan atau berkendara menerobos genangan yang kedalaman dan arusnya tidak diketahui.</li>
-
-
-
-</ol></article>
-
-
-
-<article class="info-card white"><h2 class="card-heading"><span>@include('partials.siaga-icon', ['name' => 'leaf'])</span>Tips Mitigasi Banjir</h2><ol class="number-list">
-
-
-
-<li>Jaga saluran air dan lingkungan tetap bersih; buang sampah pada tempatnya.</li>
-
-
-
-<li>Kenali jalur evakuasi dan lokasi aman di lingkungan sekitar.</li>
-
-
-
-<li>Simpan dokumen penting dan barang berharga dalam wadah yang terlindung dari air.</li>
-
-
-
-<li>Siapkan tas siaga berisi air minum, makanan tahan lama, obat pribadi, senter, baterai, dan perlengkapan penting.</li>
-
-
-
-<li>Hindari menghambat aliran air di saluran drainase.</li>
-
-
-
-<li>Perhatikan perubahan kondisi sungai dan ikuti peringatan resmi jika tersedia.</li>
-
-
-
-<li>Jangan kembali ke rumah sebelum dinyatakan aman oleh pihak berwenang.</li>
-
-
-
-</ol></article>
-
-
-
-<article class="info-card"><h2 class="card-heading"><span>@include('partials.siaga-icon', ['name' => 'list'])</span>Pra-Bencana</h2><ol class="number-list">
-
-
-
-<li>Ketahui apakah rumah atau lingkungan berada di wilayah yang berpotensi terdampak banjir.</li>
-
-
-
-<li>Diskusikan rencana evakuasi keluarga, tempat berkumpul, dan cara saling menghubungi.</li>
-
-
-
-<li>Simpan nomor kontak darurat yang relevan dan pastikan ponsel siap digunakan.</li>
-
-
-
-<li>Amankan dokumen penting, alat elektronik, dan barang yang mudah rusak di tempat lebih tinggi.</li>
-
-
-
-</ol></article>
-
-
-
-<article class="info-card white"><h2 class="card-heading"><span>@include('partials.siaga-icon', ['name' => 'shelter'])</span>Setelah Banjir Surut</h2><ol class="number-list">
-
-
-
-<li>Pastikan lingkungan aman sebelum kembali atau memasuki bangunan terdampak.</li>
-
-
-
-<li>Jangan menyalakan listrik atau menyentuh peralatan listrik yang terkena air sebelum diperiksa tenaga kompeten.</li>
-
-
-
-<li>Gunakan air bersih yang aman dan hindari makanan yang terkontaminasi air banjir.</li>
-
-
-
-<li>Bersihkan area terdampak dengan perlindungan sesuai dan waspadai benda tajam atau hewan yang terbawa banjir.</li>
-
-
-
-</ol></article>
-
-
-
-</section>
-
-
-
-<aside class="safety-note"><strong>Catatan keselamatan:</strong> Halaman ini berisi edukasi umum, bukan peringatan banjir secara langsung. Untuk keadaan darurat, ikuti arahan petugas setempat dan informasi resmi dari instansi berwenang.</aside>
-
-
+<main class="sn-subpage" aria-labelledby="page-title">
+
+    <!-- Compact Operational Header Bar -->
+    <section class="sn-op-header bento-card" data-reveal data-reveal-delay="0">
+        <div class="sn-op-header-copy">
+            <span class="sn-op-eyebrow">
+                <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                Edukasi Kebencanaan · Sumatera Barat
+            </span>
+            <h1 id="page-title">Mengenal Bencana Banjir</h1>
+            <p class="sn-op-sub">Kenali penyebab banjir, langkah keselamatan saat air mulai naik, mitigasi lingkungan, serta tindakan aman setelah banjir surut.</p>
+        </div>
+        <div class="sn-op-actions">
+            <span class="sn-op-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5C9 7.8 6.5 10.8 6.5 14a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-10.5Z"/></svg>
+                Panduan Banjir
+            </span>
+            <a class="sn-op-btn" href="{{ route('maps') }}">
+                Buka Peta Evakuasi <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Hero Photo Frame + Documentation Gallery + Intro -->
+    <section class="edu-hero-bento bento-card" data-reveal data-reveal-delay="50" aria-label="Gambaran dan dokumentasi bencana banjir">
+        <figure class="edu-banner-frame">
+            <img src="{{ asset('images/figma-dashboard-news.jpeg') }}" alt="Ilustrasi rumah terdampak banjir dari mockup SiagaNow; bukan dokumentasi kejadian terkini" loading="eager">
+            <figcaption class="edu-banner-overlay">
+                <span class="edu-banner-badge">SIAGA BANJIR</span>
+                <h2>Kenali Risiko, Siapkan Diri, Selamatkan Keluarga</h2>
+                <p>Kenali langkah aman sebelum, saat, dan setelah banjir terjadi di sekitar permukiman.</p>
+            </figcaption>
+        </figure>
+
+        <div class="edu-photo-gallery" aria-label="Foto dokumentasi bencana banjir">
+            <figure class="edu-photo-card">
+                <div class="edu-photo-media">
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Flood_in_Katingan_Regency.jpg" alt="Kondisi banjir di Kabupaten Katingan, Kalimantan Tengah" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+                    <div class="edu-photo-unavailable" hidden role="status">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
+                        <span>Foto tidak dapat dimuat. <a href="https://commons.wikimedia.org/wiki/File:Flood_in_Katingan_Regency.jpg" target="_blank" rel="noopener noreferrer">Buka sumber foto ↗</a></span>
+                    </div>
+                </div>
+                <figcaption>
+                    <strong>Dampak banjir</strong>
+                    <span>Genangan dapat mengganggu aktivitas dan merusak lingkungan permukiman.</span>
+                </figcaption>
+            </figure>
+
+            <figure class="edu-photo-card">
+                <div class="edu-photo-media">
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Flood_in_Tanah_Laut_Regency.jpg" alt="Banjir di Kabupaten Tanah Laut, Kalimantan Selatan" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+                    <div class="edu-photo-unavailable" hidden role="status">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
+                        <span>Foto tidak dapat dimuat. <a href="https://commons.wikimedia.org/wiki/File:Flood_in_Tanah_Laut_Regency.jpg" target="_blank" rel="noopener noreferrer">Buka sumber foto ↗</a></span>
+                    </div>
+                </div>
+                <figcaption>
+                    <strong>Waspada saat hujan deras</strong>
+                    <span>Perhatikan kondisi sekitar dan ikuti arahan petugas setempat.</span>
+                </figcaption>
+            </figure>
+        </div>
+
+        <p class="edu-photo-source">Foto ilustrasi dari aset mockup SiagaNow dan arsip dokumentasi Wikimedia; bukan dokumentasi atau informasi kondisi banjir secara langsung.</p>
+
+        <div class="edu-intro-box">
+            <span class="edu-icon-well edu-icon-well--teal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5C9 7.8 6.5 10.8 6.5 14a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-10.5Z" fill="currentColor" fill-opacity="0.16"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>
+            </span>
+            <p>{{ $guide['summary'] }}</p>
+        </div>
+    </section>
+
+    <!-- 2x2 Bento Grid for Flood Guidance -->
+    <section class="edu-grid-2" aria-label="Panduan kesiapsiagaan banjir">
+        <article class="edu-card bento-card" data-reveal data-reveal-delay="80">
+            <div class="edu-card-head">
+                <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.16"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                </span>
+                <div>
+                    <span class="edu-card-kicker">Respons Darurat</span>
+                    <h2>{{ $guide['sections'][1]['title'] }}</h2>
+                </div>
+            </div>
+            <ol class="edu-step-list">
+                <li>{{ $guide['sections'][1]['items'][0] }}</li>
+                <li>{{ $guide['sections'][1]['items'][1] }}</li>
+                <li>{{ $guide['sections'][1]['items'][2] }}</li>
+                <li>{{ $guide['sections'][1]['items'][3] }}</li>
+                <li>{{ $guide['sections'][1]['items'][4] }}</li>
+            </ol>
+        </article>
+
+        <article class="edu-card bento-card" data-reveal data-reveal-delay="110">
+            <div class="edu-card-head">
+                <span class="edu-icon-well edu-icon-well--emerald" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" fill="currentColor" fill-opacity="0.16"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                </span>
+                <div>
+                    <span class="edu-card-kicker">Pencegahan</span>
+                    <h2>{{ $guide['sections'][2]['title'] }}</h2>
+                </div>
+            </div>
+            <ol class="edu-step-list">
+                <li>{{ $guide['sections'][2]['items'][0] }}</li>
+                <li>{{ $guide['sections'][2]['items'][1] }}</li>
+                <li>{{ $guide['sections'][2]['items'][2] }}</li>
+                <li>{{ $guide['sections'][2]['items'][3] }}</li>
+                <li>{{ $guide['sections'][2]['items'][4] }}</li>
+                <li>{{ $guide['sections'][2]['items'][5] }}</li>
+                <li>{{ $guide['sections'][2]['items'][6] }}</li>
+            </ol>
+        </article>
+
+        <article class="edu-card bento-card" data-reveal data-reveal-delay="140">
+            <div class="edu-card-head">
+                <span class="edu-icon-well edu-icon-well--teal" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <div>
+                    <span class="edu-card-kicker">Persiapan</span>
+                    <h2>{{ $guide['sections'][0]['title'] }}</h2>
+                </div>
+            </div>
+            <ol class="edu-step-list">
+                <li>{{ $guide['sections'][0]['items'][0] }}</li>
+                <li>{{ $guide['sections'][0]['items'][1] }}</li>
+                <li>{{ $guide['sections'][0]['items'][2] }}</li>
+                <li>{{ $guide['sections'][0]['items'][3] }}</li>
+            </ol>
+        </article>
+
+        <article class="edu-card bento-card" data-reveal data-reveal-delay="170">
+            <div class="edu-card-head">
+                <span class="edu-icon-well edu-icon-well--weather" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" fill-opacity="0.14"/><path d="M9.5 21v-6.5h5V21"/></svg>
+                </span>
+                <div>
+                    <span class="edu-card-kicker">Pemulihan Aman</span>
+                    <h2>{{ $guide['sections'][3]['title'] }}</h2>
+                </div>
+            </div>
+            <ol class="edu-step-list">
+                <li>{{ $guide['sections'][3]['items'][0] }}</li>
+                <li>{{ $guide['sections'][3]['items'][1] }}</li>
+                <li>{{ $guide['sections'][3]['items'][2] }}</li>
+                <li>{{ $guide['sections'][3]['items'][3] }}</li>
+            </ol>
+        </article>
+    </section>
+
+    <aside class="edu-safety-card bento-card" data-reveal data-reveal-delay="200">
+        <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </span>
+        <div>
+            <strong>Catatan keselamatan:</strong> Halaman ini berisi edukasi umum, bukan peringatan banjir secara langsung. Untuk keadaan darurat, ikuti arahan petugas setempat dan informasi resmi dari instansi berwenang.
+        </div>
+    </aside>
 
 </main>
 
-
-
-<footer class="footer-note">SiagaNow — Kesiapsiagaan Bencana Banjir dan Tanah Longsor</footer>
-
-
-
-</div>
-
-
-
-<script>
-
-
-
-document.addEventListener('DOMContentLoaded', function () {
-
-
-
-    document.querySelectorAll('[data-sn-other]').forEach(function (wrap) {
-            if (wrap.dataset.snInitialized === 'true') return;
-            wrap.dataset.snInitialized = 'true';
-
-
-
-        const trigger = wrap.querySelector('[data-sn-other-trigger]');
-
-
-
-        const panel = wrap.querySelector('[data-sn-other-panel]');
-
-
-
-        const chevron = wrap.querySelector('.sn-other-chevron');
-
-
-
-        if (!trigger || !panel) return;
-
-
-
-        function closeMenu() {
-
-
-
-            panel.hidden = true;
-
-
-
-            trigger.setAttribute('aria-expanded', 'false');
-
-
-
-            if (chevron) chevron.style.transform = '';
-
-
-
-        }
-
-
-
-        trigger.addEventListener('click', function (event) {
-
-
-
-            event.stopPropagation();
-
-
-
-            const open = trigger.getAttribute('aria-expanded') !== 'true';
-
-
-
-            panel.hidden = !open;
-
-
-
-            trigger.setAttribute('aria-expanded', String(open));
-
-
-
-            if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-
-
-
-        });
-
-
-
-        document.addEventListener('click', function (event) {
-
-
-
-     if (!wrap.contains(event.target)) closeMenu();
-
-
-
-        });
-
-
-
-        document.addEventListener('keydown', function (event) {
-
-
-
-            if (event.key === 'Escape') { closeMenu(); trigger.focus(); }
-
-
-
-        });
-
-
-
-    });
-
-
-
-});
-
-
-
-</script>
-
-
+@include('partials.site-footer', ['footerContext' => 'Kesiapsiagaan Bencana Banjir dan Tanah Longsor'])
 
 </body>
-
-
-
 </html>

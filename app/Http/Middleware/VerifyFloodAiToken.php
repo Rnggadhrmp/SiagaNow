@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AiCredentialScopes;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,9 +11,9 @@ class VerifyFloodAiToken
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $expected = config('services.flood_ai.ingest_token');
+        $expected = AiCredentialScopes::ingest();
 
-        if (! is_string($expected) || trim($expected) === '') {
+        if ($expected === null) {
             return response()->json([
                 'status' => 'not_configured',
                 'message' => 'Penerimaan data AI belum dikonfigurasi pada server.',

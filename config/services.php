@@ -38,6 +38,7 @@ return [
 
     'flood_ai' => [
         'ingest_token' => env('FLOOD_AI_INGEST_TOKEN'),
+        'webcam_signing_key' => env('FLOOD_AI_WEBCAM_SIGNING_KEY'),
         'stale_after_minutes' => env('FLOOD_AI_STALE_AFTER_MINUTES', 5),
     ],
 

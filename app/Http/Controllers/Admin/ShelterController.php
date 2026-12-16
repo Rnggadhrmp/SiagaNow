@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Shelter;
 use App\Services\AdminAuditLogger;
+use App\Services\VerificationRevision;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ShelterController extends Controller
 {
+    public function __construct(private readonly VerificationRevision $revisions) {}
+
     public function index(Request $request): View
     {
         $shelters = Shelter::query()
@@ -37,34 +41,38 @@ class ShelterController extends Controller
         return redirect()->route('admin.shelters.edit', $shelter)->with('success', 'Shelter disimpan sebagai belum terverifikasi.');
     }
 
-    public function edit(Shelter $shelter): View
+    public function edit(Request $request, Shelter $shelter): View
     {
-        return view('admin.shelters.form', compact('shelter'));
+        $reviewRevision = $this->revisions->reviewFingerprint($shelter, $request->old());
+
+        return view('admin.shelters.form', compact('shelter', 'reviewRevision'));
     }
 
     public function update(Request $request, Shelter $shelter, AdminAuditLogger $audit): RedirectResponse
     {
         $data = $this->validated($request);
-        $shelter->update($data);
-        $audit->record($request, 'shelter.updated', 'Data shelter diperbarui.', $shelter, ['changed_fields' => array_keys($data)]);
+        $this->revisions->update($request, $shelter, $data, $audit, 'shelter.updated', 'Data shelter diperbarui.');
 
         return back()->with('success', 'Data shelter diperbarui.');
     }
 
     public function verify(Request $request, Shelter $shelter, AdminAuditLogger $audit): RedirectResponse
     {
-        $data = $request->validate(['verified' => ['required', 'boolean']]);
-        if ($data['verified'] && (!$shelter->address || $shelter->latitude === null || $shelter->longitude === null || !$shelter->source || !$shelter->source_url)) {
-            return back()->withErrors(['verified' => 'Alamat, koordinat valid, nama sumber, dan URL sumber verifikasi wajib tersedia.']);
-        }
-
-        $shelter->forceFill(['verified_at' => $data['verified'] ? now() : null])->save();
-        $audit->record(
-            $request,
-            $data['verified'] ? 'shelter.verified' : 'shelter.unverified',
-            $data['verified'] ? 'Shelter diverifikasi petugas.' : 'Verifikasi shelter dicabut.',
-            $shelter,
-        );
+        $data = $request->validate(['verified' => ['required', 'boolean'], 'revision' => VerificationRevision::INPUT_RULES]);
+        $this->revisions->withLocked($shelter, function (Shelter $current) use ($request, $data, $audit): void {
+            $this->revisions->requireCurrent($current, $data['revision']);
+            if ($data['verified'] && (blank($current->address)
+                || ! $this->revisions->validSource($current->source, $current->source_url)
+                || ! is_numeric($current->latitude) || abs((float) $current->latitude) > 90
+                || ! is_numeric($current->longitude) || abs((float) $current->longitude) > 180)) {
+                throw ValidationException::withMessages([
+                    'verified' => 'Alamat, koordinat valid, nama sumber, dan URL sumber verifikasi wajib tersedia.',
+                ]);
+            }
+            $this->revisions->setVerification($current, (bool) $data['verified'], $request->user()->id);
+            $audit->record($request, $data['verified'] ? 'shelter.verified' : 'shelter.unverified',
+                $data['verified'] ? 'Shelter diverifikasi petugas.' : 'Verifikasi shelter dicabut.', $current, requirePersisted: true);
+        });
 
         return back()->with('success', $data['verified'] ? 'Shelter kini ditandai terverifikasi.' : 'Shelter tidak lagi ditampilkan sebagai shelter terverifikasi.');
     }

@@ -71,8 +71,9 @@ class MobileApiTest extends TestCase
 
     public function test_public_demo_home_and_shelter_endpoints_are_marked_simulation(): void
     {
-        Cache::store('file')->forget('bmkg_forecast_adm4_13_71_01_1001');
-        Http::fake(['https://api.bmkg.go.id/*' => Http::response([], 503)]);
+        config(['siaganow.bmkg_adm4' => '13.71.01.1001', 'siaganow.demo_mode' => true]);
+        Cache::store('file')->forget('bmkg_forecast_adm4_v2_13_71_01_1001');
+        Http::fake(['*' => Http::response([], 503)]);
 
         $this->getJson('/api/home')
             ->assertOk()
@@ -137,10 +138,9 @@ class MobileApiTest extends TestCase
         $token = $owner->createToken('mobile', ['mobile'])->plainTextToken;
         $payload = ['title' => 'Laporan menunggu analisis', 'latitude' => -0.95, 'longitude' => 100.42, 'event_date' => now()->toDateString(), 'event_time' => '09:30', 'event_type' => 'Banjir', 'damage_level' => 'Rendah', 'description' => 'Bukti menunggu service yang dikonfigurasi.'];
         $this->withToken($token)->postJson('/api/reports', $payload)->assertCreated()
-            ->assertJsonPath('data.ai_analysis.status', 'pending')
-            ->assertJsonPath('data.ai_analysis.service_status', 'not_configured');
+            ->assertJsonMissingPath('data.ai_analysis');
         $this->withToken($token)->getJson('/api/reports')->assertOk()
-            ->assertJsonPath('data.0.ai_analysis.status', 'pending');
+            ->assertJsonMissingPath('data.0.ai_analysis');
         $this->assertDatabaseHas('report_ai_analyses', ['verification_status' => 'pending']);
     }
 

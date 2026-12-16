@@ -1,0 +1,60 @@
+<?php
+
+return [
+    'articles' => [
+        [
+            'publisher' => 'bmkg',
+            'url' => 'https://www.bmkg.go.id/berita/bmkg-paparkan-informasi-musim-hujan-2026-2027-untuk-dukung-kesiapsiagaan-daerah',
+            'title' => 'BMKG Paparkan Informasi Musim Hujan 2026/2027 untuk Dukung Kesiapsiagaan Daerah',
+            'date' => '2026-12-01',
+            'category' => 'Kesiapsiagaan',
+            'location' => 'Jakarta; wilayah prakiraan mencakup sebagian Sumatera',
+            'summary' => 'BMKG memaparkan prakiraan musim hujan dan pemanfaatan informasi peringatan dini untuk persiapan pemerintah daerah. Publikasi ini merangkum paparan 30 November 2026.',
+        ],
+        [
+            'publisher' => 'bnpb',
+            'url' => 'https://www.bnpb.go.id/berita/pimpin-rakor-di-sumatera-barat-kepala-bnpb-tekankan-sinergitas-pusat-dan-daerah-serta-prinsip-kris-untuk-hadapi-puncak-bencana-hidrometeorologi',
+            'title' => 'Pimpin Rakor di Sumatera Barat, Kepala BNPB Tekankan Sinergitas Pusat dan Daerah serta Prinsip KRIS Untuk Hadapi Puncak Bencana Hidrometeorologi',
+            'date' => '2026-11-23',
+            'category' => 'Kesiapsiagaan dan respons',
+            'location' => 'Sumatera Barat',
+            'summary' => 'BNPB melaporkan koordinasi dengan pemerintah daerah untuk menyelaraskan kajian risiko, kesiapan logistik, dan jalur evakuasi setelah banjir November 2026 di Sumatera Barat.',
+        ],
+        [
+            'publisher' => 'bpbd_sumbar',
+            'url' => 'https://bpbd.sumbarprov.go.id/detail/berita/mitigasi-gempa-dan-tsunami-bpbd-sumbar-dan-rs-yos-sudarso-menggelar-pelatihan-penanggulangan-bencana',
+            'title' => 'Mitigasi Gempa dan Tsunami, BPBD Sumbar dan RS Yos Sudarso Menggelar Pelatihan Penanggulangan Bencana',
+            'date' => '2026-11-10',
+            'category' => 'Latihan resmi',
+            'location' => 'Kota Padang, Sumatera Barat',
+            'summary' => 'BPBD Sumatera Barat mendokumentasikan latihan di RS Yos Sudarso Padang. Peserta berlatih merespons skenario gempa dan melakukan evakuasi menuju shelter tsunami.',
+        ],
+        [
+            'publisher' => 'bmkg',
+            'url' => 'https://www.bmkg.go.id/berita/utama/bmkg-resmikan-hf-radar-array-perkuat-layanan-mkg-terpadu-di-sumatra-barat',
+            'title' => 'BMKG Resmikan HF Radar Array, Perkuat Layanan MKG Terpadu di Sumatra Barat',
+            'date' => '2026-07-06',
+            'category' => 'Mitigasi',
+            'location' => 'Kota Pariaman dan Kota Padang, Sumatera Barat',
+            'summary' => 'BMKG melaporkan peresmian radar pantai di Pariaman untuk memperkuat observasi laut di pesisir barat Sumatera. Publikasi ini membahas pemantauan laut dan dukungannya bagi mitigasi.',
+        ],
+        [
+            'publisher' => 'bnpb',
+            'url' => 'https://www.bnpb.go.id/berita/memasuki-puncak-musim-hujan-bnpb-siapkan-langkah-antisipasi',
+            'title' => 'Memasuki Puncak Musim Hujan, BNPB Siapkan Langkah Antisipasi',
+            'date' => '2026-11-30',
+            'category' => 'Kesiapsiagaan',
+            'location' => 'Jakarta; koordinasi pemerintah daerah di Indonesia',
+            'summary' => 'BNPB merangkum koordinasi persiapan daerah menjelang puncak musim hujan, termasuk kesiapan lokasi pengungsian, jalur evakuasi, peralatan, dan logistik.',
+        ],
+        [
+            'publisher' => 'bnpb',
+            'url' => 'https://bnpb.go.id/berita/bnpb-terbitkan-delapan-langkah-kesiapsiagaan-hadapi-musim-hujan-2026-2027',
+            'title' => 'BNPB Terbitkan Delapan Langkah Kesiapsiagaan Hadapi Musim Hujan 2026/2027',
+            'date' => '2026-11-01',
+            'category' => 'Kesiapsiagaan',
+            'location' => 'Indonesia',
+            'summary' => 'BNPB menjelaskan arahan kesiapsiagaan bagi pemerintah daerah dalam Surat Edaran Nomor 4 Tahun 2026. Pokoknya mencakup pemetaan risiko, penyiapan sumber daya, dan edukasi warga.',
+        ],
+    ],
+];

@@ -1,247 +1,278 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @include('partials.favicons')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Report / Pelaporan Bencana | SiagaNow</title>
+
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
     <style>
-        :root { --forest: #075b49; --dark: #064b3d; --line: #cfe3d8; --ink: #153f36; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            color: #173d34;
-            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background:
-                radial-gradient(ellipse at 12% 0%, rgba(189,231,216,.9) 0, transparent 35%),
-                linear-gradient(145deg, #e5f5ec, #f8fbf8 55%, #c5e8d8);
-        }
-        .panel {
-            background: rgba(255,255,255,.88);
-            border: 1px solid var(--line);
-            border-radius: 20px;
-            box-shadow: 0 10px 28px rgba(7,91,73,.07);
-        }
-        .sn-header {
-            box-sizing: border-box; width: 100%; max-width: 1440px; margin: 0 auto;
-            padding: 13px 20px; display: flex; justify-content: space-between;
-            align-items: center; gap: 22px; flex-wrap: wrap;
-            border: 1px solid rgba(255,255,255,.72); border-radius: 19px;
-            background: rgba(238,250,243,.92); box-shadow: 0 8px 28px rgba(12,83,64,.09);
-            backdrop-filter: blur(12px); position: relative; z-index: 1300;
-        }
-        .sn-navigation { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
-        .sn-brand-symbol { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; background: var(--forest); color: #fff; flex-shrink: 0; }
-        .sn-nav {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            min-height: 44px; padding: 12px 15px; border: 1px solid #d1e5da; border-radius: 12px;
-            background: #fff; color: var(--forest); text-decoration: none; font-family: inherit;
-            font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer;
-            transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-        }
-        .sn-nav:hover { background: #e7f6ed; border-color: #b9d9c8; transform: translateY(-1px); }
-        .sn-nav.active, .sn-nav[aria-expanded="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
-        .sn-other-wrap { position: relative; display: inline-flex; align-items: center; }
-        .sn-other-trigger { font-family: inherit; cursor: pointer; }
-        .sn-other-chevron { transition: transform .18s ease; flex-shrink: 0; }
-        .sn-other-panel {
-            position: absolute; z-index: 1400; top: calc(100% + 12px); right: 0;
-            width: min(760px, calc(100vw - 32px)); padding: 20px;
-            border: 1px solid #d3e7dc; border-radius: 18px; background: rgba(255,255,255,.98);
-            box-shadow: 0 22px 55px rgba(4,55,43,.20); color: var(--ink); backdrop-filter: blur(12px);
-        }
-        .sn-other-panel[hidden] { display: none; }
-        .sn-other-panel-heading { margin: 0 0 14px; color: #07805f; font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
-        .sn-other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
-        .sn-other-item { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 13px; border-left: 4px solid #16a875; border-radius: 10px; background: #f8fcf9; color: inherit; text-decoration: none; }
-        a.sn-other-item:hover { background: #eaf8f0; transform: translateY(-1px); }
-        .sn-other-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: #e2f5eb; color: #08745a; font-size: 19px; font-weight: 800; }
-        .sn-other-title { display: block; color: var(--forest); font-size: 13px; font-weight: 850; line-height: 1.4; }
-        .sn-other-desc { display: block; margin-top: 4px; color: #648078; font-size: 11px; line-height: 1.55; }
-        .sn-other-tag { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 999px; background: #fff3d8; color: #8a5a08; font-size: 9px; font-weight: 800; }
-        .sn-other-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e0eee6; color: #648078; font-size: 11px; line-height: 1.6; }
-        .sn-other-trigger:focus-visible, .sn-other-item:focus-visible { outline: 3px solid #f0b429; outline-offset: 3px; }
-        @media (max-width: 1024px) { .sn-header { align-items: flex-start; } }
+        #report-map { height: 290px; width: 100%; z-index: 1; }
+        .leaflet-container { font: inherit; }
+        .preview-img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
         @media (max-width: 760px) {
-            #report-map { height: 230px; }
-            .sn-header { padding: 14px; gap: 14px; }
-            .sn-navigation { width: 100%; justify-content: flex-start; gap: 7px; }
-            .sn-nav { min-height: 38px; padding: 9px 10px; font-size: 11px; gap: 5px; }
-            .sn-other-panel { left: 0; right: auto; width: min(760px, calc(100vw - 24px)); padding: 15px; }
-            .sn-other-grid { grid-template-columns: 1fr; }
-        }
-        .field {
-            width: 100%; border: 1px solid #cfe2d7; border-radius: 11px;
-            padding: 12px 13px; background: #fff; color: #173d34; outline: none;
-        }
-        .field:focus { border-color: #13856c; box-shadow: 0 0 0 3px #13856c1f; }
-        .btn {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            border: 1px solid transparent; border-radius: 11px; padding: 12px 16px;
-            background: var(--forest); color: #fff; font-weight: 800; cursor: pointer; transition: .18s;
-        }
-        .btn:hover { background: var(--dark); }
-        .btn:disabled { opacity: .55; cursor: not-allowed; }
-        .btn-secondary { background: #fff; color: var(--forest); border-color: #cfe2d7; }
-        .btn-secondary:hover { background: #edf8f2; }
-        #report-map { height: 270px; width: 100%; background: #e5eee8; z-index: 1; }
-        .file-drop {
-            min-height: 118px; border: 1px dashed #77b5a0; border-radius: 12px;
-            background: #f0faf5; display: flex; align-items: center; justify-content: center;
-            text-align: center; padding: 18px; cursor: pointer;
-        }
-        .choice {
-            border: 1px solid #cfe2d7; border-radius: 11px; padding: 11px 8px;
-            background: white; color: var(--forest); font-size: 13px; font-weight: 800; cursor: pointer;
-        }
-        .choice[aria-pressed="true"] { background: var(--forest); color: white; border-color: var(--forest); }
-        .section-label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 800; color: #243d36; }
-        .muted { color: #617c73; }
-        .preview-img { width: 68px; height: 68px; object-fit: cover; border-radius: 10px; border: 1px solid #cfe2d7; }
-        @media (max-width: 760px) {
-            #report-map { height: 230px; }
-            .navlink { padding: 9px 10px; font-size: 13px; }
+            #report-map { height: 240px; }
         }
     </style>
-@vite(['resources/css/app.css'])
+@vite(['resources/css/app.css', 'resources/js/app.js'])
 <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
 </head>
 <body data-page="report" class="min-h-screen">
+
+@include('partials.topo-background')
+
 @include('partials.site-navbar')
 
-<main class="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 sm:py-7">
-    <section class="panel mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-6 sm:px-8">
-        <div>
-            <p class="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-700">Laporan masyarakat</p>
-            <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl" style="color:#123f34">Laporkan Kejadian</h1>
-            <p class="mt-2 max-w-3xl text-sm leading-6 muted sm:text-base">Bantu sampaikan informasi kejadian banjir atau tanah longsor dengan jelas. Pastikan laporan berdasarkan kondisi yang benar-benar kamu ketahui.</p>
+<main class="report-page" aria-label="Formulir Pelaporan Kejadian Bencana">
+
+    <!-- Compact Operational Header Bar -->
+    <section class="report-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="report-page-title">
+        <div class="report-overview-copy">
+            <span class="report-overview-eyebrow">
+                <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                Laporan Masyarakat · Sumatera Barat
+            </span>
+            <h1 id="report-page-title">Laporkan Kejadian</h1>
+            <p class="report-overview-sub">Bantu sampaikan informasi kejadian banjir atau tanah longsor dengan jelas berdasarkan kondisi yang benar-benar Anda ketahui.</p>
         </div>
-        <span class="rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">Formulir pelaporan</span>
+        <div class="report-overview-actions">
+            <span class="report-status-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h3"/></svg>
+                Formulir Pelaporan
+            </span>
+            <a class="report-header-btn" href="{{ route('report.status') }}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                Lihat Laporan Saya
+            </a>
+        </div>
     </section>
 
-    <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,.9fr)]">
-        <section class="panel overflow-hidden">
-            <form id="report-form" class="p-4 sm:p-6" action="{{ route('report.store') }}" method="POST" enctype="multipart/form-data" novalidate>
+    <div class="report-workspace">
+        <!-- Left Column: Main Report Form -->
+        <section class="panel report-form-panel bento-card" data-reveal data-reveal-delay="50" aria-label="Formulir laporan bencana">
+            <form id="report-form" class="report-form" action="{{ route('report.store') }}" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
-                <div class="mb-5">
-                    <label class="section-label" for="title">Judul & lokasi kejadian <span class="text-red-600">*</span></label>
+                <input type="hidden" name="_report_account" value="{{ auth()->id() }}">
+
+                <div class="report-field-block">
+                    <label class="section-label" for="title">Judul &amp; lokasi kejadian <span class="report-req">*</span></label>
                     <input class="field" id="title" name="title" maxlength="140" required placeholder="Contoh: Banjir di Kecamatan Koto Tangah">
-                    <p class="mt-1 text-xs muted">Tuliskan kejadian dan wilayah secara singkat.</p>
+                    <p class="report-help">Tuliskan kejadian dan wilayah secara singkat.</p>
                 </div>
 
-                <div class="mb-5 overflow-hidden rounded-xl border border-emerald-100 bg-white">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-4 py-3">
-                        <div><h2 class="font-extrabold text-emerald-900">Pilih Lokasi Kejadian</h2><p class="mt-1 text-xs muted">Klik peta atau gunakan lokasi perangkat.</p></div>
-                        <button type="button" id="locate-me" class="btn btn-secondary !py-2 !text-sm">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+                <!-- Location Picker Panel -->
+                <div class="report-location-panel">
+                    <div class="report-location-head">
+                        <div class="report-location-title-group">
+                            <span class="report-icon-well report-icon-well--teal" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10.25c0 5.25-7.5 11.25-7.5 11.25s-7.5-6-7.5-11.25a7.5 7.5 0 1 1 15 0Z" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="10.25" r="2.5"/></svg>
+                            </span>
+                            <div>
+                                <h2>Pilih Lokasi Kejadian</h2>
+                                <p>Klik peta atau gunakan lokasi perangkat Anda.</p>
+                            </div>
+                        </div>
+                        <button type="button" id="locate-me" class="btn btn-secondary report-locate-btn">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="1.5"/></svg>
                             Lokasi Saya
                         </button>
                     </div>
-                    <div id="report-map" role="application" aria-label="Peta untuk memilih lokasi kejadian"></div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm">
-                        <span class="font-bold text-emerald-900">Koordinat:</span>
-                        <span id="coordinates" class="muted">Belum dipilih</span>
+
+                    <div class="report-map-frame">
+                        <div id="report-map" role="application" aria-label="Peta untuk memilih lokasi kejadian"></div>
                     </div>
-                    <p id="map-status" class="px-4 py-3 text-xs muted" role="status" aria-live="polite">Peta berpusat di Sumatera Barat. Pilih titik lokasi kejadian.</p>
+
+                    <div class="report-coords-row">
+                        <span class="report-coords-label">Koordinat</span>
+                        <span id="coordinates" class="report-coords-value">Belum dipilih</span>
+                    </div>
+                    <p id="map-status" class="report-map-status" role="status" aria-live="polite">Peta berpusat di Sumatera Barat. Pilih titik lokasi kejadian.</p>
                 </div>
                 <input type="hidden" id="latitude" name="latitude">
                 <input type="hidden" id="longitude" name="longitude">
 
-                <div class="mb-5 grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="section-label" for="event-date">Tanggal kejadian <span class="text-red-600">*</span></label>
-                        <input class="field" id="event-date" name="event_date" type="date" required>
-                    </div>
-                    <div>
-                        <label class="section-label" for="event-time">Waktu kejadian <span class="text-red-600">*</span></label>
-                        <input class="field" id="event-time" name="event_time" type="time" required>
-                    </div>
-                </div>
-
-                <div class="mb-5">
-                    <span class="section-label">Jenis kejadian <span class="text-red-600">*</span></span>
-                    <div class="grid grid-cols-2 gap-3" id="event-type-options">
-                        <button type="button" class="choice" data-value="Banjir" aria-pressed="true">Banjir</button>
-                        <button type="button" class="choice" data-value="Tanah longsor" aria-pressed="false">Tanah longsor</button>
-                    </div>
-                    <input type="hidden" id="event-type" name="event_type" value="Banjir">
-                </div>
-
-                <div class="mb-5">
-                    <span class="section-label">Korban terdampak</span>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div><label class="mb-1 block text-xs font-bold text-slate-600" for="injured">Luka-luka (orang)</label><input class="field" id="injured" name="injured" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
-                        <div><label class="mb-1 block text-xs font-bold text-slate-600" for="deceased">Meninggal (orang)</label><input class="field" id="deceased" name="deceased" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
-                    </div>
-                    <p class="mt-1 text-xs muted">Isi angka yang diketahui. Gunakan 0 jika tidak ada atau belum ada informasi korban.</p>
-                </div>
-
-                <div class="mb-5">
-                    <span class="section-label">Tingkat kerusakan</span>
-                    <div class="grid grid-cols-3 gap-2" id="damage-options">
-                        <button type="button" class="choice" data-value="Rendah" aria-pressed="false">Rendah</button>
-                        <button type="button" class="choice" data-value="Sedang" aria-pressed="true">Sedang</button>
-                        <button type="button" class="choice" data-value="Tinggi" aria-pressed="false">Tinggi</button>
-                    </div>
-                    <input type="hidden" id="damage-level" name="damage_level" value="Sedang">
-                </div>
-
-                <div class="mb-5">
-                    <label class="section-label" for="description">Deskripsi kejadian <span class="text-red-600">*</span></label>
-                    <textarea class="field" id="description" name="description" rows="4" maxlength="3000" required placeholder="Jelaskan kondisi yang kamu lihat, dampak yang diketahui, dan informasi penting lainnya."></textarea>
-                    <div class="mt-1 flex justify-between gap-2 text-xs muted"><span>Jangan masukkan informasi yang belum terverifikasi sebagai fakta.</span><span id="description-count">0/3000</span></div>
-                </div>
-
-                <div class="mb-5">
-                    <label class="section-label" for="evidence">Unggah foto / video (opsional)</label>
-                    <label class="file-drop" for="evidence">
-                        <span class="flex flex-col items-center gap-2">
-                            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#075b49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 18v-6m-3 3 3-3 3 3"/></svg>
-                            <strong class="text-emerald-900">Pilih foto atau video</strong>
-                            <span class="text-xs muted">Gambar: JPG, PNG, WEBP · Video: MP4, WEBM · Maks. 10 MB per file</span>
+                <!-- Group 1: Waktu dan jenis kejadian -->
+                <section class="report-form-group report-form-group--timing" aria-labelledby="report-timing-title">
+                    <div class="report-group-head">
+                        <span class="report-mini-well report-mini-well--emerald" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="M12 7v5l3 2"/></svg>
                         </span>
-                    </label>
-                    <input class="sr-only" id="evidence" name="evidence[]" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple>
-                    <div id="file-list" class="mt-3 flex flex-wrap gap-2"></div>
-                    <p id="file-status" class="mt-2 text-xs muted" role="status" aria-live="polite">Lampiran akan diunggah secara privat saat formulir dikirim.</p>
-                </div>
+                        <h2 id="report-timing-title" class="report-group-title">Waktu dan jenis kejadian</h2>
+                    </div>
 
-                <div id="form-message" class="mb-4 hidden rounded-xl border px-4 py-3 text-sm" role="status" aria-live="polite"></div>
+                    <div class="report-timing-grid">
+                        <div class="report-field-col">
+                            <label class="section-label" for="event-date">Tanggal kejadian <span class="report-req">*</span></label>
+                            <input class="field" id="event-date" name="event_date" type="date" value="{{ old('event_date') }}" required>
+                        </div>
+                        <div class="report-field-col">
+                            <label class="section-label" for="event-time">Waktu kejadian <span class="report-req">*</span></label>
+                            <input class="field" id="event-time" name="event_time" type="time" value="{{ old('event_time') }}" required>
+                        </div>
+                        <div class="report-field-col">
+                            <label class="section-label" for="event-utc-offset">Zona waktu kejadian <span class="report-req">*</span></label>
+                            <select class="field" id="event-utc-offset" name="event_utc_offset" aria-describedby="event-timezone-help" required>
+                                <option value="">Pilih zona waktu lokasi kejadian</option>
+                                <option value="+07:00" @selected(old('event_utc_offset') === '+07:00')>WIB (UTC+07:00)</option>
+                                <option value="+08:00" @selected(old('event_utc_offset') === '+08:00')>WITA (UTC+08:00)</option>
+                                <option value="+09:00" @selected(old('event_utc_offset') === '+09:00')>WIT (UTC+09:00)</option>
+                            </select>
+                            <p id="event-timezone-help" class="report-help">Gunakan zona waktu di lokasi kejadian.</p>
+                        </div>
+                    </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 pt-5">
-                    <button type="reset" id="cancel-report" class="btn btn-secondary min-w-28">Batal</button>
-                    <button type="submit" id="submit-report" class="btn min-w-40">Kirim Laporan</button>
+                    <div class="report-field-block">
+                        <span class="section-label">Jenis kejadian <span class="report-req">*</span></span>
+                        <div class="report-segmented report-segmented--2" id="event-type-options">
+                            <button type="button" class="choice" data-value="Banjir" aria-pressed="true">Banjir</button>
+                            <button type="button" class="choice" data-value="Tanah longsor" aria-pressed="false">Tanah longsor</button>
+                        </div>
+                        <input type="hidden" id="event-type" name="event_type" value="Banjir">
+                    </div>
+                </section>
+
+                <!-- Group 2: Dampak kejadian -->
+                <section class="report-form-group report-form-group--impact" aria-labelledby="report-impact-title">
+                    <div class="report-group-head">
+                        <span class="report-mini-well report-mini-well--warning" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4" fill="currentColor" fill-opacity="0.14"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </span>
+                        <h2 id="report-impact-title" class="report-group-title">Dampak kejadian</h2>
+                    </div>
+
+                    <div class="report-field-block">
+                        <span class="section-label">Korban terdampak</span>
+                        <div class="report-casualty-grid">
+                            <div class="report-field-col">
+                                <label class="report-sublabel" for="injured">Luka-luka (orang)</label>
+                                <input class="field" id="injured" name="injured" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                            </div>
+                            <div class="report-field-col">
+                                <label class="report-sublabel" for="deceased">Meninggal (orang)</label>
+                                <input class="field" id="deceased" name="deceased" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                            </div>
+                        </div>
+                        <p class="report-help">Kosongkan kolom jika jumlah korban belum diketahui. Isi 0 hanya jika dipastikan tidak ada korban.</p>
+                    </div>
+
+                    <div class="report-field-block">
+                        <span class="section-label">Tingkat kerusakan</span>
+                        <div class="report-segmented report-segmented--3" id="damage-options">
+                            <button type="button" class="choice" data-value="Rendah" aria-pressed="false">Rendah</button>
+                            <button type="button" class="choice" data-value="Sedang" aria-pressed="true">Sedang</button>
+                            <button type="button" class="choice" data-value="Tinggi" aria-pressed="false">Tinggi</button>
+                        </div>
+                        <input type="hidden" id="damage-level" name="damage_level" value="Sedang">
+                    </div>
+                </section>
+
+                <!-- Group 3: Deskripsi dan bukti -->
+                <section class="report-form-group report-form-group--evidence" aria-labelledby="report-evidence-title">
+                    <div class="report-group-head">
+                        <span class="report-mini-well report-mini-well--teal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="currentColor" fill-opacity="0.14"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+                        </span>
+                        <h2 id="report-evidence-title" class="report-group-title">Deskripsi dan bukti</h2>
+                    </div>
+
+                    <div class="report-field-block">
+                        <label class="section-label" for="description">Deskripsi kejadian <span class="report-req">*</span></label>
+                        <textarea class="field" id="description" name="description" rows="4" maxlength="3000" required placeholder="Jelaskan kondisi yang kamu lihat, dampak yang diketahui, dan informasi penting lainnya."></textarea>
+                        <div class="report-char-row">
+                            <span>Jangan masukkan informasi yang belum terverifikasi sebagai fakta.</span>
+                            <span id="description-count" class="report-char-count">0/3000</span>
+                        </div>
+                    </div>
+
+                    <div class="report-field-block">
+                        <label class="section-label" for="evidence">Unggah foto / video (opsional)</label>
+                        <label class="file-drop" for="evidence">
+                            <span class="report-drop-inner">
+                                <span class="report-icon-well report-icon-well--emerald" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="currentColor" fill-opacity="0.14"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+                                </span>
+                                <strong class="report-drop-title">Pilih foto atau video</strong>
+                                <span class="report-drop-hint">Gambar: JPG, PNG, WEBP · Video: MP4, WEBM · Maks. 10 MB per file</span>
+                            </span>
+                        </label>
+                        <input class="sr-only" id="evidence" name="evidence[]" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple>
+                        <div id="file-list" class="report-file-list"></div>
+                        <p id="file-status" class="report-help" role="status" aria-live="polite">Lampiran akan diunggah secara privat saat formulir dikirim.</p>
+                    </div>
+                </section>
+
+                <div id="form-message" class="report-form-message hidden" role="status" aria-live="polite"></div>
+                <a id="report-recovery-history" href="{{ route('report.status') }}" class="report-recovery-link" hidden>Lihat riwayat laporan</a>
+                <noscript><p class="report-noscript">Aktifkan JavaScript untuk mengirim laporan dengan kunci pengiriman.</p></noscript>
+
+                <div class="report-actions">
+                    <button type="submit" id="submit-report" class="btn min-w-40" disabled>Kirim Laporan</button>
                 </div>
-                <p class="mt-3 text-xs leading-5 muted">Laporan akan tersimpan dengan status <strong>Menunggu pemeriksaan</strong>. Unggahan disimpan secara privat.</p>
+                <p class="report-submission-note">Laporan yang tersimpan menunggu pemeriksaan. Pemeriksaan petugas tetap tersedia. Unggahan disimpan secara privat.</p>
             </form>
         </section>
 
-        <aside class="space-y-5">
-            <section class="panel overflow-hidden">
-                <div class="flex items-center justify-between gap-3 border-b border-emerald-100 px-5 py-4">
-                    <div><h2 class="text-lg font-black text-emerald-900">Lihat Status</h2><p class="mt-1 text-xs muted">Daftar laporan yang tersedia</p></div>
-                    <a href="{{ route('report.status') }}" class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">Lihat laporan saya</a>
-                </div>
-                <div class="p-5">
-                    <div class="grid justify-items-center gap-2 rounded-xl border border-dashed border-emerald-200 bg-emerald-50/60 px-4 py-8 text-center">
-                        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#397c68" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                        <h3 class="font-extrabold text-emerald-900">Status laporan tersimpan</h3>
-                        <p class="max-w-xs text-sm leading-6 muted">Lihat laporan yang dikirim dari akun ini, termasuk status pemeriksaannya.</p>
+        <!-- Right Sidebar: Status, Tips, Safety Notice -->
+        <aside class="report-sidebar" aria-label="Status laporan dan panduan pelaporan">
+
+            <!-- Lihat Status -->
+            <section class="panel report-side-card bento-card" data-reveal data-reveal-delay="90" aria-labelledby="report-status-card-title">
+                <div class="report-side-head">
+                    <div class="report-side-title-group">
+                        <span class="report-icon-well report-icon-well--teal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                        </span>
+                        <div>
+                            <h2 id="report-status-card-title">Lihat Status</h2>
+                            <p>Daftar laporan yang tersedia</p>
+                        </div>
                     </div>
+                </div>
+
+                <div class="report-status-placeholder">
+                    <span class="report-mini-well report-mini-well--emerald" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    </span>
+                    <h3>Status laporan tersimpan</h3>
+                    <p>Lihat laporan yang dikirim dari akun ini, termasuk status pemeriksaannya.</p>
+                    <a href="{{ route('report.status') }}" class="report-hairline-link">
+                        Lihat laporan saya <span aria-hidden="true">→</span>
+                    </a>
                 </div>
             </section>
 
-            <section class="panel p-5 sm:p-6">
-                <div class="mb-4 flex items-center gap-3">
-                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
-                        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 14.8 8.7 21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg>
-                    </span>
-                    <h2 class="text-lg font-black text-emerald-900">Tips Pelaporan Kejadian</h2>
+            <!-- Tips Pelaporan Kejadian -->
+            <section class="panel report-side-card bento-card" data-reveal data-reveal-delay="130" aria-labelledby="report-tips-title">
+                <div class="report-side-head">
+                    <div class="report-side-title-group">
+                        <span class="report-icon-well report-icon-well--emerald" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 14.8 8.7 21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" fill="currentColor" fill-opacity="0.14"/></svg>
+                        </span>
+                        <div>
+                            <h2 id="report-tips-title">Tips Pelaporan Kejadian</h2>
+                            <p>Panduan agar laporan akurat &amp; mudah diverifikasi</p>
+                        </div>
+                    </div>
                 </div>
-                <ol class="list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-700">
+
+                <ol class="report-tips-list">
                     <li><strong>Gunakan fakta yang benar.</strong> Bedakan hal yang dilihat langsung dengan informasi dari orang lain.</li>
                     <li><strong>Pastikan data tidak menyesatkan.</strong> Jangan menebak jumlah korban atau tingkat kerusakan.</li>
                     <li><strong>Perjelas lokasi.</strong> Pilih titik yang sesuai pada peta dan tuliskan wilayah pada judul.</li>
@@ -250,42 +281,38 @@
                 </ol>
             </section>
 
-            <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-                <h2 class="font-extrabold text-amber-900">Penting untuk keselamatan</h2>
-                <p class="mt-2 text-sm leading-6 text-amber-900">Jangan menunggu laporan website jika kamu atau orang lain berada dalam bahaya langsung. Menjauhlah ke tempat aman dan hubungi layanan darurat atau petugas setempat.</p>
+            <!-- Penting untuk Keselamatan (Semantic Warning Alert Card) -->
+            <section class="report-safety-card bento-card" data-reveal data-reveal-delay="170" aria-labelledby="report-safety-title">
+                <div class="report-side-title-group">
+                    <span class="report-icon-well report-icon-well--warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.16"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    </span>
+                    <div>
+                        <span class="report-safety-kicker">Prioritas Darurat</span>
+                        <h2 id="report-safety-title">Penting untuk keselamatan</h2>
+                    </div>
+                </div>
+                <p>Jangan menunggu laporan website jika kamu atau orang lain berada dalam bahaya langsung. Menjauhlah ke tempat aman dan hubungi layanan darurat atau petugas setempat.</p>
             </section>
+
         </aside>
     </div>
 </main>
 
-<footer class="mt-8 bg-emerald-950 px-5 py-7 text-center text-sm text-emerald-50/80">
-    SiagaNow — Kesiapsiagaan Bencana Banjir dan Tanah Longsor
-</footer>
+@include('partials.site-footer', ['footerContext' => 'Kesiapsiagaan Bencana Banjir dan Tanah Longsor'])
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="{{ asset('js/report-submission.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('report-form');
-    const message = document.getElementById('form-message');
     const mapStatus = document.getElementById('map-status');
     const coordinateText = document.getElementById('coordinates');
     const latitudeInput = document.getElementById('latitude');
     const longitudeInput = document.getElementById('longitude');
     let map = null;
     let marker = null;
-
-    function showMessage(text, kind) {
-        message.textContent = text;
-        message.classList.remove('hidden', 'border-red-200', 'bg-red-50', 'text-red-800', 'border-emerald-200', 'bg-emerald-50', 'text-emerald-900', 'border-amber-200', 'bg-amber-50', 'text-amber-900');
-        const cls = kind === 'error'
-            ? ['border-red-200', 'bg-red-50', 'text-red-800']
-            : kind === 'success'
-                ? ['border-emerald-200', 'bg-emerald-50', 'text-emerald-900']
-                : ['border-amber-200', 'bg-amber-50', 'text-amber-900'];
-        message.classList.add(...cls);
-        message.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
 
     function setLocation(lat, lon, source) {
         latitudeInput.value = Number(lat).toFixed(6);
@@ -395,52 +422,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    form.addEventListener('submit', function (event) {
-        event.preventDefault();
-        if (!form.reportValidity()) {
-            showMessage('Periksa kembali kolom wajib yang belum diisi.', 'error');
-            return;
-        }
-        if (!latitudeInput.value || !longitudeInput.value) {
-            showMessage('Pilih titik lokasi kejadian pada peta atau gunakan tombol Lokasi Saya sebelum melanjutkan.', 'error');
-            return;
-        }
-        const injured = Number(document.getElementById('injured').value);
-        const deceased = Number(document.getElementById('deceased').value);
-        if (!Number.isInteger(injured) || injured < 0 || !Number.isInteger(deceased) || deceased < 0) {
-            showMessage('Jumlah korban harus berupa bilangan bulat nol atau lebih.', 'error');
-            return;
-        }
-        const submitButton = document.getElementById('submit-report');
-        submitButton.disabled = true;
-        submitButton.textContent = 'Mengirim…';
-        showMessage('Mengirim laporan dan lampiran secara aman…', 'info');
-
-        fetch(form.action, {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value
-            },
-            body: new FormData(form)
-        }).then(async function (response) {
-            const payload = await response.json().catch(function () { return {}; });
-            if (!response.ok) {
-                const validationMessages = payload.errors ? Object.values(payload.errors).flat() : [];
-                throw new Error(validationMessages.join(' ') || payload.message || 'Laporan belum berhasil dikirim.');
-            }
-            showMessage((payload.message || 'Laporan berhasil disimpan.') + ' Nomor laporan: #' + payload.data.id + '.', 'success');
-            window.setTimeout(function () { window.location.assign(payload.data.status_url); }, 1800);
-        }).catch(function (error) {
-            showMessage(error.message || 'Laporan gagal dikirim. Periksa koneksi lalu coba lagi.', 'error');
-        }).finally(function () {
-            submitButton.disabled = false;
-            submitButton.textContent = 'Kirim Laporan';
-        });
-    });
-
-    form.addEventListener('reset', function () {
+    form.addEventListener('reset', function (event) {
         window.setTimeout(function () {
+            if (event.defaultPrevented) return;
             latitudeInput.value = '';
             longitudeInput.value = '';
             coordinateText.textContent = 'Belum dipilih';
@@ -457,7 +441,6 @@ document.addEventListener('DOMContentLoaded', function () {
             fileStatus.textContent = 'Lampiran akan diunggah secara privat saat formulir dikirim.';
             fileStatus.classList.remove('text-red-700');
             descriptionCount.textContent = '0/3000';
-            message.classList.add('hidden');
         }, 0);
     });
 });

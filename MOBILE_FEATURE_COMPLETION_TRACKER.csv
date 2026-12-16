@@ -1,0 +1,20 @@
+﻿Destination,Demo UI,Evidence,Verified scope
+Buat Laporan,OPENED,evidence/android/report-guest.png,Form and sign-in gate. Synthetic JPEG and replay via REST.
+Riwayat Laporan,OPENED,evidence/android/history-guest.png,"Guest gate, owner isolation and receipt status via REST."
+Cuaca,OPENED,evidence/android/weather.png,"Belakang Pondok simulation, humidity, unavailable measures and periods."
+Peringatan Dini,OPENED,evidence/android/warnings.png,"Unknown location, no active notices or roads."
+Cek Risiko,OPENED,evidence/android/risk.png,Sign-in gate. No invented score.
+Berita,OPENED,evidence/android/article.png,"News, image, date, source and original link. Catalog 50+9."
+Edukasi Bencana,OPENED,evidence/android/education-final.png,Eight guide groups including linked bag. Flood and landslide articles opened.
+Tas Siaga,OPENED,evidence/android/tas.png,Seven supplies across two sections.
+Checklist Siaga,OPENED,evidence/android/checklist-restored.png,Six checks. Restore after reopening and reset tested.
+Panduan Evakuasi,OPENED,evidence/android/evacuation.png,Guidance linked to the map.
+Shelter,OPENED,evidence/android/shelter-menu.png,Three simulated locations. Confirmed Maps handoff.
+Rencana Darurat Keluarga,OPENED,evidence/android/family-plan.png,Preparedness links to family coordination. Membership and check-in via REST.
+Bantuan,OPENED,evidence/android/help.png,"Safety, receipts, status and connection recovery."
+Pengaturan,OPENED,evidence/android/settings.png,"Theme, profile and editable contact entry."
+Tentang Aplikasi,OPENED,evidence/android/about.png,"Scope, references and data handling."
+Darurat,OPENED,evidence/android/emergency.png,"112 Padang, 110, 115 and 119 are separate from editable contacts."
+Keluarga,OPENED,evidence/android/family-guest.png,Guest gate. Multi-user API tested.
+Beranda,OPENED,evidence/android/beranda.png,"Header shortcuts, forecast, news and direct report entry."
+Flood detection and report analysis,ADMIN ONLY,TEST_RESULTS.md,"Restricted feed, dashboard permission and resident response omissions."

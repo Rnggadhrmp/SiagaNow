@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -12,7 +14,15 @@ class DisasterReport extends Model
 
     protected function casts(): array
     {
-        return ['latitude' => 'decimal:7', 'longitude' => 'decimal:7', 'occurred_at' => 'datetime', 'injured' => 'integer', 'deceased' => 'integer', 'evidence_paths' => 'array'];
+        return ['latitude' => 'decimal:7', 'longitude' => 'decimal:7', 'injured' => 'integer', 'deceased' => 'integer', 'evidence_paths' => 'array'];
+    }
+
+    protected function occurredAt(): Attribute
+    {
+        return Attribute::make(
+            get: static fn ($value) => $value === null ? null : CarbonImmutable::parse($value, 'UTC')->utc(),
+            set: static fn ($value) => $value === null ? null : CarbonImmutable::parse($value, 'UTC')->utc()->format('Y-m-d H:i:s'),
+        )->withoutObjectCaching();
     }
 
     public function user(): BelongsTo

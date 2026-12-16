@@ -1,589 +1,300 @@
 <!DOCTYPE html>
-<!-- Tambahkan route di routes/web.php: Route::view('/berita-kebencanaan', 'berita-kebencanaan')->name('berita-kebencanaan'); -->
-
 <html lang="id">
-
 <head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Berita Kebencanaan | SiagaNow</title>
-
-<meta name="description" content="Informasi berita kebencanaan SiagaNow. Berita akan ditampilkan setelah sumber informasi yang terverifikasi ditetapkan.">
-
-<style>
-
-:root{--forest:#075b49;--dark:#064b3d;--line:#cfe3d8;--ink:#153f36;--main:#0b795d;--soft:#d9f0e5;--pale:#eff8f2;--text:#123d35;--muted:#648078}
-
-*{box-sizing:border-box}
-
-body{margin:0;color:#173d34;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 12% 0%,rgba(189,231,216,.9) 0,transparent 35%),linear-gradient(145deg,#e5f5ec,#f8fbf8 55%,#c5e8d8)}
-
-.landscape{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 12% 0%,rgba(189,231,216,.7) 0,transparent 35%),linear-gradient(145deg,#e5f5ec,#b8e0cf 55%,#75bda0)}
-
-.page-shell{min-height:100vh;padding:20px 16px 42px}
-
-.sn-header{box-sizing:border-box;width:100%;max-width:1440px;margin:0 auto 24px;padding:13px 20px;display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.72);border-radius:19px;background:rgba(238,250,243,.92);box-shadow:0 8px 28px rgba(12,83,64,.09);backdrop-filter:blur(12px);position:relative;z-index:1300}
-
-.sn-navigation{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
-
-.sn-brand-symbol{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;background:var(--forest);color:#fff;flex-shrink:0}
-
-.sn-nav{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:12px 15px;border:1px solid #d1e5da;border-radius:12px;background:#fff;color:var(--forest);text-decoration:none;font-family:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
-
-.sn-nav:hover{background:#e7f6ed;border-color:#b9d9c8;transform:translateY(-1px)}
-
-.sn-nav.active,.sn-nav[aria-expanded="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
-
-.sn-other-wrap{position:relative;display:inline-flex;align-items:center}
-
-.sn-other-trigger{font-family:inherit;cursor:pointer}
-
-.sn-other-chevron{transition:transform .18s ease;flex-shrink:0}
-
-.sn-other-panel{position:absolute;z-index:1400;top:calc(100% + 12px);right:0;width:min(760px,calc(100vw - 32px));padding:20px;border:1px solid #d3e7dc;border-radius:18px;background:rgba(255,255,255,.98);box-shadow:0 22px 55px rgba(4,55,43,.20);color:var(--ink);backdrop-filter:blur(12px)}
-
-.sn-other-panel[hidden]{display:none}
-
-.sn-other-panel-heading{margin:0 0 14px;color:#07805f;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
-
-.sn-other-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
-
-.sn-other-current{cursor:default;}
-.sn-other-current:hover{background:#f8fcf9;transform:none;}
-.sn-other-item{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:13px;border:0;border-left:4px solid #16a875;border-radius:10px;background:#f8fcf9;color:inherit;text-decoration:none;text-align:left}
-
-a.sn-other-item{cursor:pointer;transition:background .15s ease,transform .15s ease}
-
-a.sn-other-item:hover{background:#edf8f1;transform:translateY(-1px)}
-
-.sn-other-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:9px;background:#e2f5eb;color:#08745a;font-size:19px;font-weight:800}
-
-.sn-other-title{display:block;color:var(--forest);font-size:13px;font-weight:850;line-height:1.4}
-
-.sn-other-desc{display:block;margin-top:4px;color:#648078;font-size:11px;line-height:1.55}
-
-.sn-other-tag{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:999px;background:#fff3d8;color:#8a5a08;font-size:9px;font-weight:800}
-
-.sn-other-footer{margin-top:14px;padding-top:12px;border-top:1px solid #e0eee6;color:#648078;font-size:11px;line-height:1.6}
-
-.sn-other-trigger:focus-visible,.sn-other-item:focus-visible{outline:3px solid #f0b429;outline-offset:3px}
-
-.content{max-width:1440px;margin:0 auto}
-
-.hero-card{padding:22px;border:1px solid rgba(255,255,255,.85);border-radius:20px;background:rgba(255,255,255,.92);box-shadow:0 10px 28px rgba(7,91,73,.07)}
-
-.section-title{display:flex;align-items:center;gap:12px;margin:0 0 12px;color:var(--dark);font-size:clamp(23px,3vw,34px);font-weight:850}
-
-.title-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#d0f0e2;font-size:27px;flex-shrink:0}
-
-.flood-banner{min-height:210px;border-radius:12px;display:flex;align-items:flex-end;padding:24px;background:linear-gradient(0deg,#03312bbf,transparent 80%),linear-gradient(135deg,#79c6b4,#d4eee2 45%,#559f91 46%,#247d75 70%,#d7eadd);box-shadow:0 3px 5px #0003}
-
-.banner-caption{color:white;font-size:clamp(22px,3vw,32px);font-weight:900;text-shadow:0 2px 6px #0008}
-
-.intro{margin-top:14px;padding:18px 22px;border:1px solid #d2e9de;border-radius:12px;background:linear-gradient(110deg,#e7f8effa,#d2f1e2eb);font-size:clamp(16px,1.6vw,20px);line-height:1.55}
-
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;align-items:stretch}
-
-.info-card{padding:18px;border:1px solid #ffffffdf;border-radius:14px;background:#e8f9f1f5;box-shadow:0 5px 12px #06463821}
-
-.info-card.white{background:#fffffffa}
-
-.card-heading{min-height:68px;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:10px;color:var(--dark);background:linear-gradient(110deg,#c9efdf,#e8f8ef);font-size:20px;font-weight:850}
-
-.card-heading span{font-size:25px}
-
-.number-list{list-style:none;counter-reset:steps;padding:0;margin:0}
-
-.number-list li{counter-increment:steps;position:relative;padding:4px 0 13px 42px;line-height:1.45}
-
-.number-list li:before{content:counter(steps);position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:white;font-weight:800}
-
-.safety-note{margin-top:20px;padding:16px 18px;border-left:5px solid #d99a35;border-radius:10px;background:#fff7e5;color:#634b1f;line-height:1.5}
-
-.footer-note{text-align:center;color:#f4fff8;margin:24px auto 0;font-size:13px;text-shadow:0 1px 3px #0006}
-
-@media(max-width:1024px){.sn-header{align-items:flex-start}}
-
-@media(max-width:850px){.info-grid{grid-template-columns:1fr}}
-
-@media(max-width:760px){.sn-header{padding:14px;gap:14px}.sn-navigation{width:100%;justify-content:flex-start;gap:7px}.sn-nav{min-height:38px;padding:9px 10px;font-size:11px;gap:5px}.sn-other-panel{left:0;right:auto;width:min(760px,calc(100vw - 24px));padding:15px}.sn-other-grid{grid-template-columns:1fr}}
-
-@media(max-width:520px){.page-shell{padding:12px 10px 28px}.sn-header{padding:12px}.sn-brand-symbol{width:48px;height:48px}.hero-card{padding:12px}.intro{padding:14px}.flood-banner{min-height:165px;padding:16px}.card-heading{font-size:18px}}
-
-.site-header-wrap{width:100%;max-width:1440px;margin:0 auto 24px;padding:0 16px}
-
-.sn-header{flex-wrap:nowrap}
-
-.sn-brand{display:flex;align-items:center;gap:12px;min-width:245px;flex:0 0 auto;color:var(--forest);text-decoration:none!important}
-
-.sn-brand:link,.sn-brand:visited,.sn-brand:hover,.sn-brand:active{color:var(--forest);text-decoration:none!important}
-
-.sn-brand-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
-
-.sn-brand-name{display:block;font-size:30px;font-weight:900;letter-spacing:-.8px;line-height:1;color:var(--forest)}
-
-.sn-brand-caption{display:block;font-size:13px;font-weight:600;line-height:1.3;color:#648078}
-
-.sn-nav:link,.sn-nav:visited{text-decoration:none!important}
-
-.sn-nav.active,.sn-nav[aria-expanded="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
-
-.content{max-width:1440px;margin:0 auto;padding:0 8px}
-
-.flood-banner{position:relative;isolation:isolate;min-height:clamp(260px,34vw,440px);overflow:hidden;align-items:flex-end;padding:clamp(22px,4vw,48px);background:#174f43}
-
-.flood-banner-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;z-index:-2}
-
-.banner-overlay{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(2,42,34,.83) 0%,rgba(2,42,34,.42) 54%,rgba(2,42,34,.08) 100%),linear-gradient(0deg,rgba(2,42,34,.45),transparent 60%)}
-
-.banner-caption{display:flex;flex-direction:column;gap:10px;max-width:760px;color:#fff}
-
-.banner-kicker{font-size:12px;letter-spacing:.18em;font-weight:900;color:#baf3d8}
-
-.banner-title{font-size:clamp(27px,4vw,48px);line-height:1.08;font-weight:900;text-shadow:0 2px 12px #0007}
-
-.banner-subtitle{font-size:clamp(14px,1.5vw,18px);line-height:1.5;font-weight:600;color:#effff7}
-
-.photo-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
-
-.photo-card{overflow:hidden;margin:0;border:1px solid #d2e9de;border-radius:16px;background:#fff;box-shadow:0 8px 22px rgba(6,70,56,.09)}
-
-.photo-card img{display:block;width:100%;height:clamp(190px,22vw,300px);object-fit:cover;background:#d8eee4}
-
-.photo-card figcaption{display:flex;flex-direction:column;gap:5px;padding:14px 16px 17px;line-height:1.5}
-
-.photo-card figcaption strong{color:var(--forest);font-size:16px}
-
-.photo-card figcaption span{color:var(--muted);font-size:13px}
-
-.photo-source{margin:10px 2px 0;color:#668278;font-size:11px;line-height:1.5}
-
-@media(max-width:1180px){.sn-header{flex-wrap:wrap}.sn-navigation{width:100%;justify-content:flex-start;flex-wrap:wrap}.sn-brand{min-width:0}}
-
-@media(max-width:850px){.info-grid,.photo-gallery{grid-template-columns:1fr}}
-
-@media(max-width:760px){.site-header-wrap{padding:0 4px}.sn-header{padding:14px;gap:14px;flex-wrap:wrap}.sn-brand-name{font-size:24px}.sn-brand-caption{font-size:11px}.sn-navigation{width:100%;justify-content:flex-start;gap:7px;flex-wrap:wrap}.sn-nav{min-height:38px;padding:9px 10px;font-size:12px;gap:5px}.sn-other-panel{left:0;right:auto;width:min(760px,calc(100vw - 24px));padding:15px}.sn-other-grid{grid-template-columns:1fr}.flood-banner{min-height:280px}}
-
-@media(max-width:520px){.page-shell{padding:12px 10px 28px}.sn-header{padding:12px}.sn-brand-symbol{width:48px;height:48px}.sn-brand-name{font-size:21px}.sn-navigation{gap:6px}.sn-nav{padding:8px 9px;font-size:11px}.hero-card{padding:12px}.intro{padding:14px}.flood-banner{min-height:250px;padding:18px}.banner-title{font-size:29px}.card-heading{font-size:18px}.photo-card img{height:210px}}
-
-/* Navbar disamakan dengan halaman Cek Risiko; konten halaman tidak diubah. */
-
-.site-header-wrap {
-
-    box-sizing: border-box;
-
-    width: 100%;
-
-    max-width: 1440px;
-
-    margin: 0 auto 24px;
-
-    padding: 0;
-
-}
-
-.sn-header {
-
-    box-sizing: border-box;
-
-    width: 100%;
-
-    max-width: 1440px;
-
-    margin: 0 auto;
-
-    padding: 13px 20px;
-
-    display: flex;
-
-    justify-content: space-between;
-
-    align-items: center;
-
-    gap: 22px;
-
-    flex-wrap: wrap;
-
-    border: 1px solid rgba(255,255,255,.72);
-
-    border-radius: 19px;
-
-    background: rgba(238,250,243,.92);
-
-    box-shadow: 0 8px 28px rgba(12,83,64,.09);
-
-    backdrop-filter: blur(12px);
-
-    position: relative;
-
-    z-index: 1300;
-
-}
-
-.sn-navigation {
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: flex-end;
-
-    gap: 8px;
-
-    flex-wrap: wrap;
-
-    min-width: 0;
-
-}
-
-.sn-brand {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 12px;
-
-    min-width: 245px;
-
-    flex: 0 0 auto;
-
-    color: var(--forest);
-
-    text-decoration: none !important;
-
-}
-
-.sn-brand:link, .sn-brand:visited, .sn-brand:hover, .sn-brand:active {
-
-    color: var(--forest);
-
-    text-decoration: none !important;
-
-}
-
-.sn-brand-symbol {
-
-    width: 60px;
-
-    height: 60px;
-
-    border-radius: 18px;
-
-    display: grid;
-
-    place-items: center;
-
-    background: var(--forest);
-
-    color: #fff;
-
-    flex-shrink: 0;
-
-}
-
-.sn-brand-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-
-.sn-brand-name {
-
-    display: block;
-
-    font-size: 30px;
-
-    font-weight: 900;
-
-    letter-spacing: -.8px;
-
-    line-height: 1;
-
-    color: var(--forest);
-
-}
-
-.sn-brand-caption {
-
-    display: block;
-
-    font-size: 13px;
-
-    font-weight: 600;
-
-    line-height: 1.3;
-
-    color: #648078;
-
-}
-
-.sn-nav {
-
-    display: inline-flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 8px;
-
-    min-height: 44px;
-
-    padding: 12px 15px;
-
-    border: 1px solid #d1e5da;
-
-    border-radius: 12px;
-
-    background: #fff;
-
-    color: var(--forest);
-
-    text-decoration: none;
-
-    font-family: inherit;
-
-    font-size: 14px;
-
-    font-weight: 700;
-
-    white-space: nowrap;
-
-    cursor: pointer;
-
-    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-
-}
-
-.sn-nav:link, .sn-nav:visited { text-decoration: none !important; }
-
-.sn-nav:hover { background: #e7f6ed; border-color: #b9d9c8; transform: translateY(-1px); }
-
-.sn-nav.active, .sn-nav[aria-expanded="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
-
-.sn-other-wrap { position: relative; display: inline-flex; align-items: center; }
-
-.sn-other-trigger { font-family: inherit; cursor: pointer; }
-
-.sn-other-chevron { transition: transform .18s ease; flex-shrink: 0; }
-
-@media (max-width: 1024px) {
-
-    .sn-header { align-items: flex-start; }
-
-}
-
-@media (max-width: 1180px) {
-
-    .sn-header { flex-wrap: wrap; }
-
-    .sn-navigation { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
-
-    .sn-brand { min-width: 0; }
-
-}
-
-@media (max-width: 760px) {
-
-    .site-header-wrap { padding: 0; }
-
-    .sn-header { padding: 14px; gap: 14px; flex-wrap: wrap; }
-
-    .sn-brand-name { font-size: 24px; }
-
-    .sn-brand-caption { font-size: 11px; }
-
-    .sn-navigation { width: 100%; justify-content: flex-start; gap: 7px; flex-wrap: wrap; }
-
-    .sn-nav { min-height: 38px; padding: 9px 10px; font-size: 11px; gap: 5px; }
-
-    .sn-other-panel { left: 0; right: auto; width: min(760px, calc(100vw - 24px)); padding: 15px; }
-
-    .sn-other-grid { grid-template-columns: 1fr; }
-
-}
-
-@media (max-width: 520px) {
-
-    .sn-header { padding: 12px; }
-
-    .sn-brand-symbol { width: 48px; height: 48px; }
-
-    .sn-brand-name { font-size: 21px; }
-
-    .sn-navigation { gap: 6px; }
-
-    .sn-nav { padding: 8px 9px; font-size: 11px; }
-
-}
-
-
-.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
-.stat-card{padding:20px;border:1px solid #d4e9dd;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 6px 18px rgba(7,91,73,.06)}
-.stat-symbol{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#d9f2e5;color:#075b49;font-size:25px;font-weight:800}
-.stat-label{margin:15px 0 7px;color:#648078;font-size:14px;font-weight:750}
-.stat-value{margin:0;color:#075b49;font-size:clamp(20px,2.3vw,28px);font-weight:900;line-height:1.25}
-.stat-note{margin:9px 0 0;color:#648078;font-size:12px;line-height:1.6}
-.data-status{display:flex;gap:14px;align-items:flex-start;margin-top:20px;padding:20px;border:1px solid #e8d9ad;border-radius:15px;background:#fff9e9}
-.status-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;background:#f4e5b8;color:#805b0a;font-size:20px;font-weight:900}
-.data-status h2{margin:1px 0 7px;color:#73510a;font-size:18px}
-.data-status p{margin:0;color:#6f613f;font-size:14px;line-height:1.7}
-.stats-info-grid{margin-top:20px}
-.plain-list{margin:0;padding-left:22px;color:#234c40;line-height:1.8}
-@media(max-width:760px){.stats-grid{grid-template-columns:1fr}.data-status{padding:15px}.stat-card{padding:17px}}
-
-
-/* Tata letak daftar berita mengikuti mockup pengguna */
-.news-page{padding:22px 8px 30px}
-.news-page-title{margin:0 0 20px;padding:0 14px;color:var(--forest);font-size:clamp(30px,4vw,48px);font-weight:900;letter-spacing:-.8px;line-height:1.15;text-shadow:0 2px 2px #075b4920}
-.news-list{display:flex;flex-direction:column;gap:18px}
-.news-row{display:block;min-width:0;padding:10px 14px;border:1px solid rgba(255,255,255,.72);border-radius:14px;background:rgba(226,246,237,.52);box-shadow:0 3px 5px rgba(5,65,50,.22)}
-.news-image{display:block;width:100%;height:clamp(150px,14vw,205px);object-fit:cover;border-radius:17px;border:1px solid rgba(7,91,73,.16);box-shadow:0 3px 5px #0002;background:#d9eee4}
-.news-detail{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(16px,2vw,32px);padding:16px 20px;border:1px solid rgba(75,112,98,.55);border-radius:15px;background:rgba(255,255,255,.53);box-shadow:0 3px 4px rgba(0,0,0,.2)}
-.news-copy{min-width:0}
-.news-title{margin:0 0 6px;color:#111;font-size:clamp(17px,1.8vw,22px);font-weight:900;line-height:1.2}
-.news-title a{color:inherit;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px}
-.news-title a:hover,.news-title a:focus-visible{text-decoration-color:currentColor}
-.news-article-image{display:block;width:clamp(180px,22vw,340px);height:clamp(140px,18vw,260px);object-fit:cover;border-radius:12px;background:#d9eee4}
-.news-description{margin:0;color:#17231f;font-size:clamp(12px,1.1vw,13px);font-weight:550;line-height:1.35}
-.news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:12px;color:#15231e;font-size:12px}
-.news-meta-item{display:inline-flex;align-items:center;gap:8px}
-.news-meta-icon{width:26px;height:26px;display:inline-grid;place-items:center;color:#111;font-size:23px;line-height:1}
-.news-arrow{display:grid;place-items:center;color:var(--forest);font-size:56px;font-weight:300;line-height:1}
-.news-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:28px 0 0 24px}
-.news-page-button{min-width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border:0;border-radius:9px;background:#d6e9e1;color:#102b24;text-decoration:none;font:inherit;font-size:22px;cursor:pointer}
-.news-page-button.active{background:var(--forest);color:#fff}
-.news-page-button:focus-visible{outline:3px solid #f0b429;outline-offset:3px}
-.news-page-ellipsis{padding:0 2px;color:var(--forest);font-weight:900;letter-spacing:3px}
-.news-demo-note{margin:0 14px 16px;padding:10px 13px;border-left:4px solid #d99a35;border-radius:7px;background:#fff8e8;color:#6f541d;font-size:12px;line-height:1.5}
-@media(max-width:760px){.news-page{padding:15px 0 24px}.news-page-title{padding:0 8px}.news-row{padding:10px}.news-image{height:210px}.news-detail{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}.news-article-image{width:100%;height:clamp(190px,55vw,300px)}.news-arrow{font-size:42px}.news-pagination{margin-left:8px;gap:7px}.news-page-button{min-width:36px;height:38px;font-size:18px}}
-
-</style>
-
-@vite(['resources/css/app.css'])
-<link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
+    @include('partials.favicons')
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berita Kebencanaan | SiagaNow</title>
+    <meta name="description" content="Informasi berita kebencanaan SiagaNow. Berita ditampilkan berdasarkan sumber resmi, sinkronisasi RSS kebencanaan, dan arsip kurasi redaksi.">
+
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
 </head>
+<body data-page="news" class="min-h-screen">
 
-<body data-page="news">
+@php
+    $cleanText = static function (?string $value): string {
+        if ($value === null || $value === '') {
+            return '';
+        }
+        return str_replace(
+            [
+                "\u{00E2}\u{20AC}\u{201C}", "\u{00E2}\u{0080}\u{0093}",
+                "\u{00E2}\u{20AC}\u{201D}", "\u{00E2}\u{0080}\u{0094}",
+                "\u{00E2}\u{20AC}\u{2122}", "\u{00E2}\u{0080}\u{0099}",
+                "\u{00E2}\u{20AC}\u{2018}", "\u{00E2}\u{0080}\u{0098}",
+                "\u{00E2}\u{20AC}\u{0153}", "\u{00E2}\u{0080}\u{009C}",
+                "\u{00E2}\u{20AC}\u{009D}", "\u{00E2}\u{0080}\u{009D}",
+                "\u{00E2}\u{20AC}\u{00A6}", "\u{00E2}\u{0080}\u{00A6}",
+                "\u{00C2}\u{00B7}", "\u{00C2}\u{00A0}",
+            ],
+            [
+                '–', '–',
+                '—', '—',
+                '’', '’',
+                '‘', '‘',
+                '“', '“',
+                '”', '”',
+                '…', '…',
+                '·', ' ',
+            ],
+            $value
+        );
+    };
 
-<div class="landscape" aria-hidden="true"></div>
+    $activeCategory = $activeCategory ?? 'semua';
+    $categoryCounts = $categoryCounts ?? [
+        'semua' => ($articles ?? collect())->count(),
+        'banjir' => 0,
+        'tanah-longsor' => 0,
+        'kesiapsiagaan' => 0,
+    ];
+    $latestArticles = $latestArticles ?? collect();
 
-<div class="page-shell">
+    $filterTabs = [
+        'semua' => 'Semua',
+        ...(!empty($categoryCounts['kabar-warga']) ? ['kabar-warga' => 'Kabar Warga'] : []),
+        'banjir' => 'Banjir',
+        'tanah-longsor' => 'Tanah Longsor',
+        'kesiapsiagaan' => 'Kesiapsiagaan',
+    ];
+@endphp
+
+@include('partials.topo-background')
 
 @include('partials.site-navbar')
 
-<main class="content">
-<section class="hero-card news-page" aria-labelledby="page-title">
-  <h1 class="news-page-title" id="page-title">Semua Berita</h1>
-  @if(($articles ?? collect())->isNotEmpty())
-    <p class="news-demo-note"><strong>Informasi historis.</strong> Tanggal kejadian dan sumber dicantumkan pada tiap artikel; halaman ini bukan feed peringatan aktif.</p>
-    <div class="news-list news-articles" aria-label="Artikel SiagaNow">
-      @foreach($articles as $article)
-        <article class="news-row"><div class="news-detail"><div class="news-copy">
-          <p class="source-kicker">{{ $article->category }} · {{ $article->is_simulation ? 'Data Simulasi' : ($article->source_name ?? 'Sumber tidak dicantumkan') }}</p>
-          <h2 class="news-title"><a href="{{ route('news.show',$article) }}">{{ $article->title }}</a></h2>
-          <p class="news-description">{{ $article->summary }}</p>
-          <div class="news-meta"><span class="news-meta-item">{{ $article->published_at?->format('d M Y') ?? 'Tanggal tidak tersedia' }}</span></div>
-        </div>
-          @if($article->image_path)<img class="news-article-image" src="{{ asset('storage/'.$article->image_path) }}" alt="{{ $article->image_alt }}" loading="lazy">@endif
-        </div></article>
-      @endforeach
-    </div>
-    {{ $articles->links() }}
-  @else
-  <p class="news-demo-note"><strong>Feed berita terkini belum terhubung.</strong> SiagaNow tidak menampilkan kejadian contoh sebagai berita aktual. Buka kanal resmi BNPB atau BPBD Sumatera Barat untuk pembaruan terkini.</p>
-  @endif
+<main class="sn-subpage news-listing-content news-editorial-page" aria-labelledby="page-title">
 
-  <div class="news-list" aria-label="Sumber berita resmi">
-    <article class="news-row source-row">
-      <div class="news-detail">
-        <div class="news-copy">
-          <p class="source-kicker">BPBD Provinsi Sumatera Barat</p>
-          <h2 class="news-title">Publikasi dan informasi wilayah Sumatera Barat</h2>
-          <p class="news-description">Kanal resmi BPBD Sumbar. Periksa tanggal publikasi dan wilayah pada setiap berita sebelum mengambil tindakan.</p>
-          <div class="news-meta"><span class="news-meta-item">Sumber pemerintah daerah · tautan eksternal</span></div>
+    <!-- Compact Operational Header Bar -->
+    <section class="sn-op-header bento-card" data-reveal data-reveal-delay="0">
+        <div class="sn-op-header-copy">
+            <span class="sn-op-eyebrow">
+                <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                Katalog &amp; Kanal Resmi · Berita Kebencanaan
+            </span>
+            <h1 id="page-title">Semua Berita</h1>
+            <p class="sn-op-sub">{{ !empty($categoryCounts['kabar-warga']) ? 'Temukan berita dari sumber resmi dan cerita fiksi di Kabar Warga.' : 'Berita banjir, tanah longsor, dan kesiapsiagaan dari sumber resmi.' }}</p>
         </div>
-        <a class="news-arrow" href="https://bpbd.sumbarprov.go.id/publikasi/berita" target="_blank" rel="noopener noreferrer" aria-label="Buka berita BPBD Sumatera Barat">↗</a>
-      </div>
-    </article>
-    <article class="news-row source-row">
-      <div class="news-detail">
-        <div class="news-copy">
-          <p class="source-kicker">Badan Nasional Penanggulangan Bencana</p>
-          <h2 class="news-title">Indeks berita dan perkembangan penanganan</h2>
-          <p class="news-description">Kanal berita BNPB nasional. Artikel belum disalin ke SiagaNow karena belum tersedia feed terstruktur yang terverifikasi untuk sinkronisasi.</p>
-          <div class="news-meta"><span class="news-meta-item">Sumber resmi BNPB · tautan eksternal</span></div>
+        <div class="sn-op-actions">
+            <span class="sn-op-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8"/><path d="M10 10h8"/><path d="M10 14h5"/></svg>
+                {{ $categoryCounts['semua'] ?? 0 }} Artikel Terbit
+            </span>
         </div>
-        <a class="news-arrow" href="https://bnpb.go.id/berita" target="_blank" rel="noopener noreferrer" aria-label="Buka berita BNPB">↗</a>
-      </div>
-    </article>
-  </div>
-  <p class="news-source-note">Data kejadian historis BNPB tersedia pada <a href="https://data.bnpb.go.id/dataset/data-bencana-indonesia" target="_blank" rel="noopener noreferrer">Portal Satu Data Bencana</a>. Rekap pada dataset tersebut sampai 2024 dan tidak digunakan sebagai laporan kejadian terkini.</p>
-</section>
+    </section>
+
+    <!-- Category Filter Pills -->
+    <nav class="news-filter-bar bento-card" aria-label="Filter kategori berita" data-reveal data-reveal-delay="30">
+        <span class="news-filter-label">Kategori</span>
+        <div class="news-filter-pills" role="list">
+            @foreach($filterTabs as $slug => $label)
+                @php($isCurrent = $activeCategory === $slug)
+                <a
+                    href="{{ $slug === 'semua' ? route('berita-kebencanaan') : route('berita-kebencanaan', ['kategori' => $slug]) }}"
+                    class="news-filter-pill {{ $isCurrent ? 'is-active' : '' }}"
+                    @if($isCurrent) aria-current="true" @endif
+                >
+                    <span>{{ $label }}</span>
+                    <span class="news-filter-count">{{ $categoryCounts[$slug] ?? 0 }}</span>
+                </a>
+            @endforeach
+        </div>
+    </nav>
+
+    <!-- 2-Column Editorial Layout -->
+    <div class="news-editorial-layout">
+
+        <!-- Left / Main Editorial Column -->
+        <div class="news-editorial-main">
+            @if(($articles ?? collect())->isNotEmpty())
+                <aside class="edu-safety-card edu-safety-card--compact bento-card" data-reveal data-reveal-delay="45">
+                    <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                    </span>
+                    <div>
+                        <strong>Verifikasi sumber berita.</strong> Setiap artikel mencantumkan tanggal terbit dan tautan publikasi asal. Buka kanal resmi BPBD atau BNPB untuk peringatan dini aktif.
+                    </div>
+                </aside>
+
+                <section class="news-editorial-list news-articles" aria-label="Artikel SiagaNow">
+                    @foreach($articles as $article)
+                        @php($official = $article->officialSource())
+                        @php($bucket = $article->categoryBucket())
+                        @php($location = $article->resolvedLocation())
+                        @php($thumbUrl = $article->thumbnailUrl())
+                        @php($fallbackUrl = $article->fallbackImageUrl())
+                        <article class="news-editorial-card bento-card">
+                            <a class="news-editorial-thumb" href="{{ route('news.show', $article) }}" aria-label="{{ $cleanText($article->title) }}">
+                                <img
+                                    src="{{ $thumbUrl }}"
+                                    alt="{{ $cleanText($article->image_alt ?: $article->title) }}"
+                                    decoding="async"
+                                    onerror="this.onerror=null;this.src='{{ $fallbackUrl }}';"
+                                >
+                                <span class="news-thumb-chip news-cat-chip--{{ $bucket }}">
+                                    {{ $cleanText($article->category) }}
+                                </span>
+                            </a>
+
+                            <div class="news-editorial-body">
+                                <div class="news-editorial-meta-top">
+                                    <span class="news-category-badge news-cat-badge--{{ $bucket }}">{{ $cleanText($article->category) }}</span>
+                                    @if($location)
+                                        <span class="news-location-chip">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                            {{ $cleanText($location) }}
+                                        </span>
+                                    @endif
+                                    <span class="news-source-text">
+                                        {{ $article->is_simulation ? ($article->exists ? 'Data Simulasi · Contoh Data SiagaNow' : 'Cerita fiksi') : $cleanText($article->source_name ?? 'Sumber tidak dicantumkan') }}
+                                    </span>
+                                </div>
+
+                                <h2 class="news-editorial-title">
+                                    <a href="{{ route('news.show', $article) }}">{{ $cleanText($article->title) }}</a>
+                                </h2>
+
+                                <p class="news-editorial-excerpt">{{ $cleanText($article->summary) }}</p>
+
+                                <div class="news-editorial-footer">
+                                    <span class="news-bento-date">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                                        {{ $official ? 'Arsip sumber · '.$official['date'] : $article->published_at?->format('d M Y') }}
+                                    </span>
+
+                                    <a class="news-read-btn" href="{{ route('news.show', $article) }}" aria-label="Baca selengkapnya: {{ $cleanText($article->title) }}">
+                                        <span>Baca selengkapnya</span>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </section>
+
+                @if($articles->hasPages())
+                    <div class="news-pagination-wrap bento-card">
+                        {{ $articles->links() }}
+                    </div>
+                @endif
+            @else
+                <aside class="news-empty-state bento-card" data-reveal data-reveal-delay="50">
+                    <span class="edu-icon-well edu-icon-well--warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                    </span>
+                    <div class="news-empty-copy">
+                        @if($activeCategory !== 'semua')
+                            <strong>Belum ada artikel pada kategori "{{ $filterTabs[$activeCategory] ?? $activeCategory }}".</strong>
+                            <p>Silakan pilih kategori lain atau tampilkan seluruh berita kebencanaan yang tersedia.</p>
+                            <a class="news-read-btn" href="{{ route('berita-kebencanaan') }}">Tampilkan Semua Berita</a>
+                        @else
+                            <strong>Belum ada berita terbaru.</strong>
+                            <p>Kunjungi kanal resmi BNPB atau BPBD Sumatera Barat untuk pembaruan terkini.</p>
+                        @endif
+                    </div>
+                </aside>
+            @endif
+        </div>
+
+        <!-- Right Editorial Sidebar -->
+        <aside class="news-editorial-sidebar" aria-label="Berita terbaru dan kanal resmi">
+
+            @if($latestArticles->isNotEmpty())
+                <section class="news-sidebar-card bento-card" aria-labelledby="sidebar-latest-heading">
+                    <div class="news-sidebar-head">
+                        <span class="news-sidebar-kicker">Pembaruan</span>
+                        <h2 id="sidebar-latest-heading">Berita Terbaru</h2>
+                    </div>
+
+                    <ul class="news-compact-list">
+                        @foreach($latestArticles as $latest)
+                            @php($latestBucket = $latest->categoryBucket())
+                            @php($latestOfficial = $latest->officialSource())
+                            <li>
+                                <a class="news-compact-item" href="{{ route('news.show', $latest) }}">
+                                    <span class="news-compact-thumb">
+                                        <img
+                                            src="{{ $latest->thumbnailUrl() }}"
+                                            alt=""
+                                            decoding="async"
+                                            onerror="this.onerror=null;this.src='{{ $latest->fallbackImageUrl() }}';"
+                                        >
+                                    </span>
+                                    <span class="news-compact-copy">
+                                        <span class="news-compact-cat news-cat-text--{{ $latestBucket }}">{{ $cleanText($latest->category) }}</span>
+                                        <strong class="news-compact-title">{{ $cleanText($latest->title) }}</strong>
+                                        <span class="news-compact-date">{{ $latestOfficial ? $latestOfficial['date'] : $latest->published_at?->format('d M Y') }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            <section class="news-sidebar-card bento-card" aria-labelledby="sidebar-channels-heading">
+                <div class="news-sidebar-head">
+                    <span class="news-sidebar-kicker">Rujukan Resmi Instansi</span>
+                    <h2 id="sidebar-channels-heading">Kanal Publikasi Pemerintah</h2>
+                </div>
+
+                <div class="news-sidebar-channels">
+                    <a class="news-sidebar-channel" href="https://bpbd.sumbarprov.go.id/publikasi/berita" target="_blank" rel="noopener noreferrer">
+                        <span class="edu-icon-well edu-icon-well--teal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+                        </span>
+                        <span class="news-sidebar-channel-copy">
+                            <strong>BPBD Sumatera Barat</strong>
+                            <small>Publikasi dan informasi wilayah Sumbar</small>
+                        </span>
+                        <svg class="news-ext-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                    </a>
+
+                    <a class="news-sidebar-channel" href="https://bnpb.go.id/berita" target="_blank" rel="noopener noreferrer">
+                        <span class="edu-icon-well edu-icon-well--emerald" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+                        </span>
+                        <span class="news-sidebar-channel-copy">
+                            <strong>BNPB Nasional</strong>
+                            <small>Indeks berita &amp; perkembangan penanganan</small>
+                        </span>
+                        <svg class="news-ext-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                    </a>
+
+                    <a class="news-sidebar-channel" href="https://data.bnpb.go.id/dataset/data-bencana-indonesia" target="_blank" rel="noopener noreferrer">
+                        <span class="edu-icon-well edu-icon-well--weather" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3" fill="currentColor" fill-opacity="0.14"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+                        </span>
+                        <span class="news-sidebar-channel-copy">
+                            <strong>Portal Satu Data Bencana</strong>
+                            <small>Arsip dataset historis bencana Indonesia</small>
+                        </span>
+                        <svg class="news-ext-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                    </a>
+                </div>
+            </section>
+        </aside>
+
+    </div>
+
 </main>
 
-<footer class="footer-note">SiagaNow — Berita Kebencanaan</footer>
-
-</div>
-
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    document.querySelectorAll('[data-sn-other]').forEach(function (wrap) {
-            if (wrap.dataset.snInitialized === 'true') return;
-            wrap.dataset.snInitialized = 'true';
-
-        const trigger = wrap.querySelector('[data-sn-other-trigger]');
-
-        const panel = wrap.querySelector('[data-sn-other-panel]');
-
-        const chevron = wrap.querySelector('.sn-other-chevron');
-
-        if (!trigger || !panel) return;
-
-        function closeMenu() {
-
-            panel.hidden = true;
-
-            trigger.setAttribute('aria-expanded', 'false');
-
-            if (chevron) chevron.style.transform = '';
-
-        }
-
-        trigger.addEventListener('click', function (event) {
-
-            event.stopPropagation();
-
-            const open = trigger.getAttribute('aria-expanded') !== 'true';
-
-            panel.hidden = !open;
-
-            trigger.setAttribute('aria-expanded', String(open));
-
-            if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-
-        });
-
-        document.addEventListener('click', function (event) {
-
-     if (!wrap.contains(event.target)) closeMenu();
-
-        });
-
-        document.addEventListener('keydown', function (event) {
-
-            if (event.key === 'Escape') { closeMenu(); trigger.focus(); }
-
-        });
-
-    });
-
-});
-
-</script>
+@include('partials.site-footer', ['footerContext' => 'Berita Kebencanaan'])
 
 </body>
-
 </html>

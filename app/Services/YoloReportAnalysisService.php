@@ -10,11 +10,12 @@ class YoloReportAnalysisService
 {
     public function isConfigured(): bool
     {
-        return (bool) config('services.yolo_reports.enabled') && filled(config('services.yolo_reports.url')) && filled(config('services.yolo_reports.token'));
+        return (bool) config('services.yolo_reports.enabled') && filled(config('services.yolo_reports.url')) && AiCredentialScopes::report() !== null;
     }
 
-    public function analyze(int $reportId, int $evidenceIndex, string $path): array
+    public function analyze(int $reportId, int $evidenceIndex, string $path, ?ReportAnalysisBudget $budget = null): array
     {
+        $budget ??= new ReportAnalysisBudget;
         if (! $this->isConfigured()) {
             throw new RuntimeException('yolo_service_not_configured');
         }
@@ -22,15 +23,30 @@ class YoloReportAnalysisService
         if (! $disk->exists($path)) {
             throw new RuntimeException('evidence_missing');
         }
-        $response = Http::withToken(config('services.yolo_reports.token'))
-            ->acceptJson()->timeout(125)->connectTimeout(10)
-            ->attach('image', $disk->get($path), basename($path))
+        $image = $disk->get($path);
+        if ($image === null) {
+            throw new RuntimeException('evidence_missing');
+        }
+
+        $request = Http::withToken(AiCredentialScopes::report())
+            ->acceptJson()->attach('image', $image, basename($path));
+        $timeout = $budget->requestTimeout();
+        $response = $request->timeout($timeout)->connectTimeout(min(5, $timeout))
             ->post(config('services.yolo_reports.url'), ['report_id' => $reportId, 'evidence_index' => $evidenceIndex]);
+        $budget->ensureWorkTimeRemains();
         $response->throw();
         $payload = $response->json();
         if (! is_array($payload) || ! is_array($payload['detections'] ?? null)) {
             throw new RuntimeException('invalid_yolo_response');
         }
+        $model = $payload['model'] ?? null;
+        if (! is_array($model)) {
+            throw new RuntimeException('analysis_model_metadata_invalid');
+        }
+
+        $name = $this->modelIdentifier($model['name'] ?? null);
+        $version = $this->modelIdentifier($model['version'] ?? null);
+
         $detections = [];
         foreach ($payload['detections'] as $item) {
             if (! is_array($item) || ! is_string($item['class_name'] ?? null) || ! is_numeric($item['confidence'] ?? null) || ! is_array($item['bbox'] ?? null)) {
@@ -45,6 +61,21 @@ class YoloReportAnalysisService
             $detections[] = ['class_name' => mb_substr($item['class_name'], 0, 80), 'confidence' => $confidence, 'bbox' => array_combine(['x', 'y', 'width', 'height'], array_map('floatval', $coords))];
         }
 
-        return ['model_name' => mb_substr((string) data_get($payload, 'model.name', 'unknown'), 0, 100), 'model_version' => mb_substr((string) data_get($payload, 'model.version', 'unknown'), 0, 100), 'detections' => $detections];
+        $budget->ensureWorkTimeRemains();
+
+        return ['model_name' => $name, 'model_version' => $version, 'detections' => $detections];
+    }
+
+    private function modelIdentifier(mixed $value): string
+    {
+        // Validate without changing the identity that the provider reports.
+        if (! is_string($value)
+            || mb_strlen($value, 'UTF-8') > 100
+            || preg_match('/\A\s*(?:unknown)?\s*\z/iu', $value) !== 0
+            || preg_match('/\p{Cc}/u', $value) !== 0) {
+            throw new RuntimeException('analysis_model_metadata_invalid');
+        }
+
+        return $value;
     }
 }

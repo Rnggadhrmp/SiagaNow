@@ -11,7 +11,7 @@ class AiCameraSource extends Model
 
     protected function casts(): array
     {
-        return ['latitude' => 'decimal:7', 'longitude' => 'decimal:7', 'is_enabled' => 'boolean'];
+        return ['latitude' => 'decimal:7', 'longitude' => 'decimal:7', 'is_enabled' => 'boolean', 'monitoring_state' => 'array'];
     }
 
     public function detections(): HasMany

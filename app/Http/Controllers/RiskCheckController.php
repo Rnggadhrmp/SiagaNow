@@ -77,13 +77,19 @@ class RiskCheckController extends Controller
             'status' => 'pending',
         ]);
 
+        if (! $assessment->exists || $assessment->getKey() === null) {
+            return response()->json(['message' => 'Penyimpanan pemeriksaan belum dapat dikonfirmasi.'], 503);
+        }
+
         return response()->json([
             'message' => 'Pemeriksaan berhasil disimpan.',
             'data' => [
                 'id' => $assessment->id,
                 'status' => $assessment->status,
+                'latitude' => $assessment->latitude,
+                'longitude' => $assessment->longitude,
                 'limitations' => $assessment->limitations,
-                'result' => null,
+                'result' => $assessment->result,
                 'note' => 'Skor risiko belum dihitung karena data pendukung terverifikasi belum lengkap.',
             ],
         ], 201);

@@ -5,21 +5,28 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminAlert;
 use App\Services\AdminAuditLogger;
+use App\Services\VerificationRevision;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use JsonException;
+use stdClass;
 
 class AlertController extends Controller
 {
+    public function __construct(private readonly VerificationRevision $revisions) {}
+
     public function index(Request $request): View
     {
+        $evaluatedAt = now();
         $alerts = AdminAlert::query()
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('q'), fn ($q) => $q->where('title', 'like', '%'.$request->string('q').'%'))
             ->latest()->paginate(15)->withQueryString();
 
-        return view('admin.alerts.index', compact('alerts'));
+        return view('admin.alerts.index', compact('alerts', 'evaluatedAt'));
     }
 
     public function create(): View
@@ -40,9 +47,11 @@ class AlertController extends Controller
         return redirect()->route('admin.alerts.edit', $alert)->with('success', 'Draf peringatan berhasil disimpan.');
     }
 
-    public function edit(AdminAlert $alert): View
+    public function edit(Request $request, AdminAlert $alert): View
     {
-        return view('admin.alerts.form', compact('alert'));
+        $reviewRevision = $this->revisions->reviewFingerprint($alert, $request->old());
+
+        return view('admin.alerts.form', ['alert' => $alert, 'reviewRevision' => $reviewRevision, 'evaluatedAt' => now()]);
     }
 
     public function update(Request $request, AdminAlert $alert, AdminAuditLogger $audit): RedirectResponse
@@ -50,25 +59,22 @@ class AlertController extends Controller
         $data = $this->validated($request);
         $data['area_geojson'] = $this->decodeGeoJson($data['area_geojson'] ?? null);
         $data['is_simulation'] = $request->boolean('is_simulation');
-        if ($data['is_simulation']) {
-            $data['verified_at'] = null;
-            $data['verified_by'] = null;
-            if ($alert->status === 'active') $data['status'] = 'draft';
-        }
-        $alert->update($data);
-        $audit->record($request, 'alert.updated', 'Informasi peringatan diperbarui.', $alert, ['changed_fields' => array_keys($data)]);
+        $this->revisions->update($request, $alert, $data, $audit, 'alert.updated', 'Informasi peringatan diperbarui.');
 
         return back()->with('success', 'Perubahan peringatan disimpan.');
     }
 
     public function verify(Request $request, AdminAlert $alert, AdminAuditLogger $audit): RedirectResponse
     {
-        if ($alert->is_simulation || !$alert->source_name || !$alert->source_url) {
-            return back()->withErrors(['source_url' => 'Informasi simulasi tidak dapat diverifikasi atau dipublikasikan sebagai peringatan aktual.']);
-        }
-
-        $alert->forceFill(['verified_by' => $request->user()->id, 'verified_at' => now()])->save();
-        $audit->record($request, 'alert.verified', 'Sumber informasi peringatan diverifikasi oleh petugas.', $alert);
+        $data = $request->validate(['revision' => VerificationRevision::INPUT_RULES]);
+        $this->revisions->withLocked($alert, function (AdminAlert $current) use ($request, $data, $audit): void {
+            $this->revisions->requireCurrent($current, $data['revision']);
+            if ($current->is_simulation || ! $this->revisions->validSource($current->source_name, $current->source_url)) {
+                throw ValidationException::withMessages(['source_url' => 'Informasi simulasi tidak dapat diverifikasi atau dipublikasikan sebagai peringatan aktual.']);
+            }
+            $this->revisions->setVerification($current, true, $request->user()->id);
+            $audit->record($request, 'alert.verified', 'Sumber informasi peringatan diverifikasi oleh petugas.', $current, requirePersisted: true);
+        });
 
         return back()->with('success', 'Verifikasi sumber dicatat. Aktifkan hanya bila informasi masih berlaku.');
     }
@@ -76,13 +82,18 @@ class AlertController extends Controller
     public function updateStatus(Request $request, AdminAlert $alert, AdminAuditLogger $audit): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(['draft', 'active', 'closed'])]]);
-        if ($data['status'] === 'active' && ($alert->is_simulation || !$alert->verified_at || !$alert->source_url)) {
-            return back()->withErrors(['status' => 'Peringatan hanya dapat diaktifkan setelah diverifikasi dari sumber yang dicantumkan.']);
-        }
-
-        $previous = $alert->status;
-        $alert->update(['status' => $data['status']]);
-        $audit->record($request, 'alert.status_changed', 'Status peringatan diubah.', $alert, ['from' => $previous, 'to' => $alert->status]);
+        $this->revisions->withLocked($alert, function (AdminAlert $current) use ($request, $data, $audit): void {
+            if ($data['status'] === 'active' && ($current->is_simulation || ! $current->verified_at || ! $current->source_url)) {
+                throw ValidationException::withMessages(['status' => 'Peringatan hanya dapat diaktifkan setelah diverifikasi dari sumber yang dicantumkan.']);
+            }
+            $previous = $current->status;
+            $current->fill([
+                'status' => $data['status'],
+            ]);
+            $this->revisions->save($current);
+            $audit->record($request, 'alert.status_changed', 'Status peringatan diubah.', $current,
+                ['from' => $previous, 'to' => $current->status], requirePersisted: true);
+        });
 
         return back()->with('success', 'Status peringatan diperbarui.');
     }
@@ -103,8 +114,19 @@ class AlertController extends Controller
         ]);
     }
 
-    private function decodeGeoJson(?string $value): ?array
+    private function decodeGeoJson(?string $value): array|stdClass|null
     {
-        return $value ? json_decode($value, true, 512, JSON_THROW_ON_ERROR) : null;
+        try {
+            $geometry = $value === null ? null : json_decode($value, false, 512, JSON_THROW_ON_ERROR);
+            if ($geometry === null || is_array($geometry) || $geometry instanceof stdClass) {
+                json_encode($geometry, JSON_THROW_ON_ERROR);
+
+                return $geometry;
+            }
+        } catch (JsonException) {
+            // Use the same field error for syntactically valid but unrepresentable JSON.
+        }
+
+        throw ValidationException::withMessages(['area_geojson' => 'Geometri harus berupa objek atau array JSON yang valid.']);
     }
 }

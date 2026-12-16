@@ -36,9 +36,10 @@ class ReportAiAnalysisServiceTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('reports/evidence.jpg', 'image-bytes');
         config(['services.yolo_reports.enabled' => true, 'services.yolo_reports.url' => 'https://yolo.test/analyze', 'services.yolo_reports.token' => 'test-secret']);
-        Http::fake(['yolo.test/*' => Http::response(['detections' => [['class_name' => 'untrusted', 'confidence' => 0.8, 'bbox' => ['x' => 0.8, 'y' => 0, 'width' => 0.3, 'height' => 0.2]]]], 200)]);
+        Http::fake(['yolo.test/*' => Http::response(['model' => ['name' => 'fixture', 'version' => 'v1'], 'detections' => [['class_name' => 'untrusted', 'confidence' => 0.8, 'bbox' => ['x' => 0.8, 'y' => 0, 'width' => 0.3, 'height' => 0.2]]]], 200)]);
 
         $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('invalid_yolo_detection');
         app(YoloReportAnalysisService::class)->analyze(7, 0, 'reports/evidence.jpg');
     }
 }

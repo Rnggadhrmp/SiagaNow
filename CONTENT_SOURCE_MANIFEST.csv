@@ -1,0 +1,25 @@
+﻿Content,Reference,Review date,Scope
+BNPB · Buku Saku Bencana,https://bnpb.go.id/storage/app/media/Buku%20BNPB/Buku%20Saku%20Bencana%20BNPB.pdf,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+BMKG · Peringatan dini,https://www.bmkg.go.id/peringatan-dini/curah-hujan/nowcasting,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+BNPB · tanda longsor,https://bnpb.go.id/berita/2-orang-belum-ditemukan-tertimbun-longsor-di-majalengka,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+PCC 112 Kota Padang,https://sigap.padang.go.id/,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+112 kebakaran dan bencana di Padang,https://dinkes.padang.go.id/profil/layanan-pengaduan-warga,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+Polri 110,https://polri.go.id/kontak/call-center-110,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+Basarnas 115,https://www.basarnas.go.id/,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+PSC 119,https://www.kemkes.go.id/id/layanan/psc-119,2026-12-14,Rujukan edukasi atau nomor layanan. Tidak ada panggilan uji.
+banjir,resources/content/preparedness.json#topics/banjir,2026-12-14,informasi-banjir.blade.php
+longsor,resources/content/preparedness.json#topics/longsor,2026-12-14,informasi-longsor.blade.php
+siaga,resources/content/preparedness.json#topics/siaga,2026-12-14,"panduan-kesiapsiagaan.blade.php, termasuk checklist enam butir"
+risiko,resources/content/preparedness.json#topics/risiko,2026-12-14,"BNPB, panduan dan alur Cek Risiko"
+cuaca,resources/content/preparedness.json#topics/cuaca,2026-12-14,BMKG nowcasting dan batas informasi di aplikasi
+tas,resources/content/preparedness.json#topics/tas,2026-12-14,"Panduan sebelum bencana, BNPB dan informasi banjir"
+evakuasi,resources/content/preparedness.json#topics/evakuasi,2026-12-14,Panduan fase tanggap darurat dan BNPB
+keluarga,resources/content/preparedness.json#topics/keluarga,2026-12-14,"BNPB, panduan dan alur Keluarga Siaga"
+home,/api/home,2026-12-14,BmkgForecastService dan DemoWeatherRegion
+weather-warning,/api/weather-warning,2026-12-14,BMKG wilayah berdasarkan persetujuan lokasi
+news,/api/news,2026-12-14,"NewsArticle::published, sumber dan klasifikasi per artikel"
+managed-alerts,/api/managed-alerts,2026-12-14,AdminAlert::publiclyActive
+affected-roads,/api/affected-roads,2026-12-14,AffectedRoad::publiclyActive
+hazard-zones,/api/hazard-zones,2026-12-14,PublicHazardOverlay
+shelters,/api/shelters,2026-12-14,MapsController::search
+reports,/api/reports,2026-12-14,"DisasterReportController, riwayat pemilik"

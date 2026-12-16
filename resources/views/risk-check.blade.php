@@ -1,752 +1,321 @@
 <!DOCTYPE html>
-
 <html lang="id">
-
 <head>
-
+    @include('partials.favicons')
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
     <title>Cek Risiko Rumah | SiagaNow</title>
 
-
-    <link rel="stylesheet"
-
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-
-          crossorigin="">
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('siaganow-theme');
+                var theme = (stored === 'dark' || stored === 'light')
+                    ? stored
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
 
     <style>
-
-        :root {
-
-            --forest: #075b49;
-
-            --dark: #064b3d;
-
-            --ink: #153f36;
-
-        }
-
-        body {
-
-            font-family: Inter, ui-sans-serif, system-ui, -apple-system,
-
-                BlinkMacSystemFont, "Segoe UI", sans-serif;
-
-        }
-
-        .shell {
-
-            background: rgba(255,255,255,.93);
-
-            border: 1px solid #dcebe2;
-
-            border-radius: 21px;
-
-            box-shadow: 0 10px 28px rgba(7,91,73,.06);
-
-        }
-
-        .sn-shell {
-
-            background: rgba(255,255,255,.91);
-
-            border: 1px solid rgba(255,255,255,.8);
-
-            box-shadow: 0 12px 35px rgba(6,75,61,.08);
-
-            backdrop-filter: blur(8px);
-
-        }
-
-        .sn-nav {
-
-            display: inline-flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            gap: 8px;
-
-            min-height: 44px;
-
-            border: 1px solid #d1e5da;
-
-            border-radius: 12px;
-
-            padding: 12px 15px;
-
-            font-family: inherit;
-
-            font-weight: 700;
-
-            color: var(--forest);
-
-            background: #fff;
-
-            text-decoration: none;
-
-            transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-
-            cursor: pointer;
-
-            font-size: 14px;
-
-            white-space: nowrap;
-
-        }
-
-        .sn-nav:hover {
-
-            background: #e7f6ed;
-
-            border-color: #b9d9c8;
-
-            transform: translateY(-1px);
-
-        }
-
-        .sn-nav.active,
-
-        .sn-nav[aria-expanded="true"] {
-
-            background: var(--forest);
-
-            border-color: var(--forest);
-
-            color: #fff;
-
-        }
-
-        .sn-header {
-
-            box-sizing: border-box;
-
-            width: 100%;
-
-            max-width: 1440px;
-
-            margin: 0 auto;
-
-            padding: 13px 20px;
-
-            display: flex;
-
-            justify-content: space-between;
-
-            align-items: center;
-
-            gap: 22px;
-
-            flex-wrap: wrap;
-
-            border: 1px solid rgba(255,255,255,.72);
-
-            border-radius: 19px;
-
-            background: rgba(238,250,243,.92);
-
-            box-shadow: 0 8px 28px rgba(12,83,64,.09);
-
-            backdrop-filter: blur(12px);
-
-            position: relative;
-
-            z-index: 1300;
-
-        }
-
-        .sn-navigation {
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: flex-end;
-
-            gap: 8px;
-
-            flex-wrap: wrap;
-
-            min-width: 0;
-
-        }
-
-        .sn-brand-symbol {
-
-            width: 60px;
-
-            height: 60px;
-
-            border-radius: 18px;
-
-            display: grid;
-
-            place-items: center;
-
-            background: var(--forest);
-
-            color: #fff;
-
-            flex-shrink: 0;
-
-        }
-
-        .sn-other-wrap { position: relative; display: inline-flex; align-items: center; }
-
-        .sn-other-trigger { font-family: inherit; cursor: pointer; }
-
-        .sn-other-chevron { transition: transform .18s ease; flex-shrink: 0; }
-
-        .sn-other-panel {
-
-            position: absolute;
-
-            z-index: 1400;
-
-            top: calc(100% + 12px);
-
-            right: 0;
-
-            width: min(760px, calc(100vw - 32px));
-
-            padding: 20px;
-
-            border: 1px solid #d3e7dc;
-
-            border-radius: 18px;
-
-            background: rgba(255,255,255,.98);
-
-            box-shadow: 0 22px 55px rgba(4,55,43,.20);
-
-            color: var(--ink, #153f36);
-
-            backdrop-filter: blur(12px);
-
-        }
-
-        .sn-other-panel[hidden] { display: none; }
-
-        .sn-other-panel-heading { margin: 0 0 14px; color: #07805f; font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
-
-        .sn-other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
-
-        .sn-other-item {
-
-            display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 13px;
-
-            border-left: 4px solid #16a875; border-radius: 10px; background: #f8fcf9;
-
-            color: inherit; text-decoration: none; transition: background .15s, transform .15s;
-
-        }
-
-        a.sn-other-item:hover { background: #eaf8f0; transform: translateY(-1px); }
-
-        .sn-other-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: #e2f5eb; color: #08745a; font-size: 19px; font-weight: 800; }
-
-        .sn-other-title { display: block; color: var(--forest); font-size: 13px; font-weight: 850; line-height: 1.4; }
-
-        .sn-other-desc { display: block; margin-top: 4px; color: #648078; font-size: 11px; line-height: 1.55; }
-
-        .sn-other-tag { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 999px; background: #fff3d8; color: #8a5a08; font-size: 9px; font-weight: 800; }
-
-        .sn-other-item.is-planned { cursor: default; opacity: .86; }
-
-        .sn-other-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e0eee6; color: #648078; font-size: 11px; line-height: 1.6; }
-
-        .sn-other-trigger:focus-visible, .sn-other-item:focus-visible { outline: 3px solid #f0b429; outline-offset: 3px; }
-
-        @media (max-width: 1024px) {
-
-            .sn-header { align-items: flex-start; }
-
-        }
-
-        @media (max-width: 640px) {
-
-            .sn-header { padding: 14px; gap: 14px; }
-
-            .sn-navigation { width: 100%; justify-content: flex-start; gap: 7px; }
-
-            .sn-nav { min-height: 38px; padding: 9px 10px; font-size: 11px; gap: 5px; }
-
-            .sn-other-panel { left: 0; right: auto; width: min(760px, calc(100vw - 24px)); padding: 15px; }
-
-            .sn-other-grid { grid-template-columns: 1fr; }
-
-        }
-
-        .btn {
-
-            display: inline-flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            background: var(--forest);
-
-            color: white;
-
-            border-radius: 11px;
-
-            padding: 11px 14px;
-
-            font-weight: 800;
-
-            transition: .18s;
-
-            cursor: pointer;
-
-        }
-
-        .btn:hover {
-
-            background: var(--dark);
-
-        }
-
-        .btn:disabled {
-
-            cursor: not-allowed;
-
-            opacity: .6;
-
-        }
-
-        .field {
-
-            width: 100%;
-
-            border: 1px solid #cfe2d7;
-
-            border-radius: 11px;
-
-            padding: 12px;
-
-            outline: none;
-
-            background: white;
-
-        }
-
-        .field:focus {
-
-            border-color: #13856c;
-
-            box-shadow: 0 0 0 3px #13856c1f;
-
-        }
-
         #risk-map {
-
             width: 100%;
-
-            min-height: 390px;
-
-            height: min(63vh, 620px);
-
-            background: #e5eee8;
-
+            min-height: 410px;
+            height: min(60vh, 580px);
         }
-
         .leaflet-container {
-
             font: inherit;
-
         }
-
-        .risk-item {
-
-            border: 1px solid #dcebe2;
-
-            border-radius: 14px;
-
-            padding: 15px;
-
-            background: white;
-
-        }
-
         @media (max-width: 640px) {
-
             #risk-map {
-
-                height: 52vh;
-
+                height: 50vh;
                 min-height: 340px;
-
             }
-
         }
-
     </style>
 
-@vite(['resources/css/app.css'])
+@vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/maps.js'])
 <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
+<link rel="stylesheet" href="{{ asset('css/map-previews.css') }}">
 </head>
 
-<body data-page="risk-check" class="min-h-screen"
+<body data-page="risk-check" class="min-h-screen">
 
-      style="background:radial-gradient(ellipse at 12% 0%,#bde7d8 0,transparent 35%),linear-gradient(145deg,#e5f5ec,#f8fbf8 55%,#c5e8d8)">
+@include('partials.topo-background')
 
 @include('partials.site-navbar')
 
-<main class="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8">
+@php($training = app(\App\Services\ResidentTraining::class)->read())
+<main class="risk-page" aria-label="Cek Risiko Rumah Anda">
 
-    <!-- Judul halaman -->
-
-    <section class="mb-5 rounded-[22px] border border-white bg-white/90 px-6 py-6 shadow-lg sm:px-8">
-
-        <p class="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-700">
-
-            Pemeriksaan lokasi
-
-        </p>
-
-        <h1 class="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
-
-            Cek Risiko Rumah Anda
-
-        </h1>
-
-        <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-
-            Cari alamat rumah dan tandai lokasinya pada peta.
-
-        </p>
-
+    <!-- Compact Operational Header Bar -->
+    <section class="risk-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="risk-page-title">
+        <div class="risk-overview-copy">
+            <span class="risk-overview-eyebrow">
+                <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                Pemeriksaan Lokasi · Sumatera Barat
+            </span>
+            <h1 id="risk-page-title">Cek Risiko Rumah Anda</h1>
+            <p class="risk-overview-sub">Cari alamat rumah atau tandai titik pada peta untuk memeriksa peringatan cuaca BMKG dan menyimpan lokasi pemeriksaan.</p>
+        </div>
+        <div class="risk-overview-actions">
+            <a class="risk-back-btn" href="{{ route('maps') }}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                Kembali ke Peta
+            </a>
+        </div>
     </section>
 
-    <section class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,.85fr)]">
+    <section class="risk-workspace" aria-label="Peta lokasi rumah dan panel hasil pemeriksaan risiko">
 
-        <!-- Peta dan lokasi rumah -->
+        <!-- Left Column: Interactive House Location Map + 3-Metric Telemetry Summary -->
+        <div class="risk-left-column">
+            <div class="risk-stage-card shell bento-card" data-reveal data-reveal-delay="50">
+                <div class="risk-stage-header">
+                    <div class="risk-stage-title-group">
+                        <span class="risk-icon-well risk-icon-well--teal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" fill-opacity="0.14"/>
+                                <path d="M9.5 21v-6.5h5V21"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h2>Lokasi Rumah Anda</h2>
+                            <p>Fokus awal peta: Sumatera Barat · Klik titik pada peta untuk menandai rumah</p>
+                        </div>
+                    </div>
+                    <span class="risk-live-badge">
+                        <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
+                        Peta Interaktif
+                    </span>
+                </div>
 
-        <div class="shell overflow-hidden">
+                <div class="risk-canvas-frame">
+                    <div id="risk-map"
+                         role="application"
+                         aria-label="Peta untuk memilih lokasi rumah">
+                    </div>
+                </div>
 
-            <div class="border-b border-emerald-100 px-5 py-4">
+                <div class="risk-coords-bar">
+                    <div class="risk-coords-readout">
+                        <span class="risk-coords-label">Koordinat terpilih</span>
+                        <span id="selected-coordinates" class="risk-coords-value">Belum dipilih</span>
+                    </div>
 
-                <h2 class="text-lg font-extrabold text-emerald-900">
+                    <button id="locate-home" class="btn risk-locate-btn" type="button">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="1.5"/></svg>
+                        Gunakan Lokasi Saya
+                    </button>
+                </div>
 
-                    Lokasi Rumah Anda
-
-                </h2>
-
-                <p class="mt-1 text-sm text-slate-500">
-
-                    Fokus awal peta: Sumatera Barat
-
+                <p id="map-message"
+                   class="risk-map-status"
+                   role="status"
+                   aria-live="polite">
+                    Klik pada peta untuk menandai lokasi rumah.
                 </p>
-
             </div>
 
-            <div class="relative">
-
-                <div id="risk-map"
-
-                     role="application"
-
-                     aria-label="Peta untuk memilih lokasi rumah">
-
+            <!-- 3-Metric Summary Strip (Figma-Inspired Deep Forest Telemetry Bar) -->
+            <section class="risk-telemetry-bar bento-card" data-reveal data-reveal-delay="110" aria-label="Ringkasan parameter lingkungan lokasi">
+                <div class="risk-telemetry-head">
+                    <span class="risk-telemetry-eyebrow">Kondisi lingkungan</span>
+                    <span class="risk-telemetry-pill">Belum ada pengukuran</span>
                 </div>
-
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 px-5 py-4">
-
-                <div class="text-sm text-slate-600">
-
-                    <span class="font-bold text-emerald-900">
-
-                        Koordinat terpilih:
-
-                    </span>
-
-                    <span id="selected-coordinates">
-
-                        Belum dipilih
-
-                    </span>
-
+                <div class="risk-telemetry-grid">
+                    <div class="risk-telemetry-item">
+                        <span class="risk-telemetry-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M12 3v5"/></svg>
+                        </span>
+                        <div class="risk-telemetry-copy">
+                            <span class="risk-telemetry-label">Jarak ke Sungai</span>
+                            <strong class="risk-telemetry-value">Belum tersedia</strong>
+                            <small>Jarak belum diketahui</small>
+                        </div>
+                    </div>
+                    <div class="risk-telemetry-item">
+                        <span class="risk-telemetry-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 19 6.5-11 4.5 7 2.5-3.5L21 19H3Z"/></svg>
+                        </span>
+                        <div class="risk-telemetry-copy">
+                            <span class="risk-telemetry-label">Elevasi &amp; Lereng</span>
+                            <strong class="risk-telemetry-value">Belum tersedia</strong>
+                            <small>Ketinggian belum diketahui</small>
+                        </div>
+                    </div>
+                    <div class="risk-telemetry-item">
+                        <span class="risk-telemetry-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                        </span>
+                        <div class="risk-telemetry-copy">
+                            <span class="risk-telemetry-label">Riwayat Kejadian</span>
+                            <strong class="risk-telemetry-value">Belum tersedia</strong>
+                            <small>Rujuk portal InaRISK BNPB</small>
+                        </div>
+                    </div>
                 </div>
-
-                <button id="locate-home"
-
-                        class="btn"
-
-                        type="button">
-
-                    ◎ Gunakan Lokasi Saya
-
-                </button>
-
-            </div>
-
-            <p id="map-message"
-
-               class="border-t border-emerald-100 bg-white px-5 py-3 text-sm leading-6 text-slate-600"
-
-               role="status"
-
-               aria-live="polite">
-
-                Klik pada peta untuk menandai lokasi rumah.
-
-            </p>
-
+            </section>
         </div>
 
-        <!-- Panel samping -->
+        <!-- Right Column: Search & Risk Breakdown Stack -->
+        <aside class="risk-sidebar" aria-label="Pencarian alamat dan hasil pemeriksaan risiko">
 
-        <aside class="space-y-5">
+            <!-- Cari Alamat Rumah -->
+            <section class="risk-panel-card shell bento-card" data-reveal data-reveal-delay="80" aria-labelledby="address-search-title">
+                <div class="risk-panel-head">
+                    <span class="risk-icon-well risk-icon-well--emerald" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <circle cx="11" cy="11" r="6.75" fill="currentColor" fill-opacity="0.14"/>
+                            <path d="m20 20-4.25-4.25"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 id="address-search-title">Cari Alamat Rumah</h2>
+                        <p>Masukkan alamat, kelurahan, atau kota untuk mencari titik pada peta.</p>
+                    </div>
+                </div>
 
-            <!-- Pencarian alamat -->
-
-            <section class="shell p-5 sm:p-6">
-
-                <h2 class="text-lg font-extrabold text-emerald-900">
-
-                    Cari Alamat Rumah
-
-                </h2>
-
-                <p class="mt-1 text-sm leading-5 text-slate-500">
-
-                    Masukkan alamat, kelurahan, atau kota untuk mencari titik pada peta.
-
-                </p>
-
-                <form id="address-form" class="mt-4">
-
-                    <label for="address"
-
-                           class="mb-2 block text-sm font-bold">
-
-                        Alamat atau wilayah
-
-                    </label>
-
+                <form id="address-form" class="risk-search-form">
+                    <label for="address" class="risk-field-label">Alamat atau wilayah</label>
                     <input id="address"
-
                            name="address"
-
-                           class="field"
-
+                           class="field risk-input"
                            type="search"
-
-                           placeholder="Contoh: Padang, Sumatera Barat"
-
+                           list="district-options" placeholder="Cari alamat atau pilih kecamatan"
                            autocomplete="street-address"
-
                            required>
+                    <datalist id="district-options">
+                        @foreach ($training['regions'] ?? [] as $district => $region)
+                            <option value="{{ $district }}"></option>
+                        @endforeach
+                        @foreach ($training['locations'] ?? [] as $location)
+                            <option value="{{ $location }}"></option>
+                        @endforeach
+                    </datalist>
 
-                    <button id="address-submit"
-
-                            class="btn mt-3 w-full"
-
-                            type="submit">
-
+                    <button id="address-submit" class="btn risk-submit-btn" type="submit">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.75"/><path d="m20 20-4.25-4.25"/></svg>
                         Cari Lokasi
-
                     </button>
-
                 </form>
 
                 <p id="address-status"
-
-                   class="mt-3 text-xs leading-5 text-slate-500"
-
+                   class="risk-inset-note"
                    role="status"
-
                    aria-live="polite">
-
-                    Pencarian alamat menggunakan layanan geocoding OpenStreetMap
-
-                    dan memerlukan koneksi internet.
-
+                    Pilih kecamatan atau cari alamat di Sumatera Barat.
                 </p>
-
             </section>
 
-            <!-- Peringatan risiko -->
-
-            <section class="rounded-[21px] border border-red-200 bg-red-50 p-5 sm:p-6">
-
-                <div class="flex items-start gap-3">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red-100 text-xl">@include('partials.siaga-icon', ['name' => 'warning'])</span>
+            <!-- Peringatan Cuaca BMKG -->
+            <section id="weather-warning-panel" data-warning-state="unknown" class="risk-warning-panel bento-card" data-reveal data-reveal-delay="120" aria-labelledby="bmkg-warning-title">
+                <div class="risk-panel-head">
+                    <span class="risk-icon-well risk-icon-well--warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.16"/>
+                            <path d="M12 9v4"/>
+                            <path d="M12 17h.01"/>
+                        </svg>
+                    </span>
                     <div>
-                        <h2 class="text-lg font-extrabold text-red-900">Peringatan Cuaca BMKG</h2>
-                        <p id="warning-heading-status" class="mt-1 text-sm leading-5 text-red-800">
+                        <h2 id="bmkg-warning-title">Peringatan Cuaca BMKG</h2>
+                        <p id="warning-heading-status" class="risk-warning-lead">
                             Pilih lokasi untuk memeriksa peringatan BMKG.
                         </p>
-
                     </div>
-
                 </div>
 
-                <div id="weather-warning-results" class="mt-3 space-y-3" aria-live="polite">
-                    <p class="text-sm leading-6 text-red-800">
-                        Peringatan BMKG akan diperiksa setelah lokasi dipilih. Hasil kosong bukan jaminan lokasi aman.
-                    </p>
+                <div id="weather-warning-results" class="risk-warning-results" aria-live="polite">
+                    <p>Peringatan BMKG akan diperiksa setelah lokasi dipilih. Hasil kosong bukan jaminan lokasi aman.</p>
                 </div>
-                <p class="mt-3 text-xs leading-5 text-red-800">
-                    Sumber: <a href="https://www.bmkg.go.id/alerts/nowcast/id" target="_blank" rel="noopener noreferrer" class="font-bold underline">BMKG</a>.
+
+                <p class="risk-warning-meta">
+                    Sumber: <a href="https://www.bmkg.go.id/alerts/nowcast/id" target="_blank" rel="noopener noreferrer">BMKG ↗</a>.
                     Peringatan cuaca bukan pengganti informasi resmi darurat. Risiko banjir dan longsor belum dinilai oleh panel ini.
-
-
-                <p class="mt-3 text-sm leading-6 text-red-800">
-
-                    SiagaNow belum terhubung dengan data peringatan cuaca atau
-
-                    peta bahaya terverifikasi. Panel ini tidak menyatakan lokasi
-
-                    rumah aman maupun berbahaya.
-
-
                 </p>
 
+                <p class="risk-warning-disclosure">
+                    Pilih titik di peta untuk memeriksa peringatan cuaca. Tidak adanya peringatan bukan jaminan lokasi aman.
+                </p>
             </section>
 
-            <!-- Hasil pemeriksaan -->
-
-            <section class="shell p-5 sm:p-6">
-
-                <h2 class="text-lg font-extrabold text-emerald-900">
-
-                    Hasil Pemeriksaan
-
-                </h2>
-
-                <p class="mt-1 text-sm text-slate-500">
-
-                    Pemeriksaan berdasarkan lokasi terpilih
-
-                </p>
-
-                <div class="mt-4 space-y-3">
-
-                    <div class="risk-item">
-
-                        <div class="flex items-center gap-3">
-
-                            <span class="text-xl">@include('partials.siaga-icon', ['name' => 'rain'])</span>
-
-                            <div>
-
-                                <h3 class="font-extrabold text-slate-800">
-
-                                    Risiko Banjir
-
-                                </h3>
-
-                                <p class="mt-1 text-sm text-slate-500">
-
-                                    Data belum tersedia
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
+            <!-- Hasil Pemeriksaan Risiko & Simpan -->
+            <section class="risk-panel-card shell bento-card" data-reveal data-reveal-delay="160" aria-labelledby="assessment-result-title">
+                <div class="risk-panel-head">
+                    <span class="risk-icon-well risk-icon-well--teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z" fill="currentColor" fill-opacity="0.14"/>
+                            <path d="M12 8.5v4"/>
+                            <path d="M12 15.75h.01"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 id="assessment-result-title">Hasil Pemeriksaan</h2>
+                        <p>Indikator risiko berdasarkan lokasi terpilih</p>
                     </div>
-
-                    <div class="risk-item">
-
-                        <div class="flex items-center gap-3">
-
-                            <span class="text-xl">@include('partials.siaga-icon', ['name' => 'mountain'])</span>
-
-                            <div>
-
-                                <h3 class="font-extrabold text-slate-800">
-
-                                    Risiko Tanah Longsor
-
-                                </h3>
-
-                                <p class="mt-1 text-sm text-slate-500">
-
-                                    Data belum tersedia
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="risk-item">
-
-                        <div class="flex items-center gap-3">
-
-                            <span class="text-xl">@include('partials.siaga-icon', ['name' => 'cloud'])</span>
-
-                            <div>
-
-                                <h3 class="font-extrabold text-slate-800">
-
-                                    Curah Hujan
-
-                                </h3>
-
-                                <p class="mt-1 text-sm text-slate-500">
-
-                                    Belum terhubung ke sumber cuaca
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
                 </div>
 
-                <div class="mt-4 rounded-xl border border-emerald-100 bg-white p-4">
-                    <h3 class="font-extrabold text-emerald-900">Simpan Pemeriksaan</h3>
-                    <p class="mt-1 text-sm leading-5 text-slate-600">
-                        Pilih lokasi rumah pada peta terlebih dahulu. Pemeriksaan akan disimpan ke akun Anda;
-                        skor risiko belum tersedia karena data pendukung terverifikasi belum terhubung.
+                <div class="risk-indicator-list">
+                    <div class="risk-item">
+                        <span class="risk-indicator-well risk-indicator-well--teal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5C9 7.8 6.5 10.8 6.5 14a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-10.5Z" fill="currentColor" fill-opacity="0.16"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>
+                        </span>
+                        <div class="risk-indicator-copy">
+                            <h3>Risiko Banjir</h3>
+                            <p>Belum ada penilaian banjir di titik ini.</p>
+                        </div>
+                        <span class="risk-status-pill">Data belum tersedia</span>
+                    </div>
+
+                    <div class="risk-item">
+                        <span class="risk-indicator-well risk-indicator-well--warning" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 19 6.5-11 4.5 7 2.5-3.5L21 19H3Z" fill="currentColor" fill-opacity="0.16"/></svg>
+                        </span>
+                        <div class="risk-indicator-copy">
+                            <h3>Risiko Tanah Longsor</h3>
+                            <p>Belum ada penilaian longsor di titik ini.</p>
+                        </div>
+                        <span class="risk-status-pill">Data belum tersedia</span>
+                    </div>
+
+                    <div class="risk-item">
+                        <span class="risk-indicator-well risk-indicator-well--weather" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 15.5a4 4 0 0 1 .6-7.95 5.5 5.5 0 0 1 10.6 1.25 3.5 3.5 0 0 1-.2 6.7H6.5Z" fill="currentColor" fill-opacity="0.16"/><path d="M8.5 18.5v2M12 18.5v2M15.5 18.5v2"/></svg>
+                        </span>
+                        <div class="risk-indicator-copy">
+                            <h3>Curah Hujan</h3>
+                            <p>Belum ada pengukuran hujan di titik ini.</p>
+                        </div>
+                        <span class="risk-status-pill">Belum tersedia</span>
+                    </div>
+                </div>
+
+                <div class="assessment-save-panel">
+                    <h3>Simpan Pemeriksaan</h3>
+                    <p class="risk-save-desc">
+                        Tandai rumah Anda pada peta untuk menyimpan lokasi pemeriksaan.
                     </p>
-                    <button id="save-assessment" type="button" class="btn mt-3 w-full">
+                    <button id="save-assessment" type="button" class="btn risk-submit-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
                         Simpan Pemeriksaan
                     </button>
-                    <p id="assessment-status" class="mt-3 text-sm leading-5 text-slate-600"
-                       role="status" aria-live="polite"></p>
+                    <p id="assessment-status" class="risk-assessment-status" role="status" aria-live="polite"></p>
                 </div>
 
-                <div class="mt-4 rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
-                    <strong>Catatan:</strong>
-                    hasil risiko dan rekomendasi evakuasi belum dapat diberikan sampai data resmi
-                    kebencanaan, elevasi, dan cuaca tersedia.
-
-                    <strong>Langkah selanjutnya:</strong>
-
-                    hubungkan data resmi kebencanaan, elevasi, dan cuaca
-
-                    sebelum menghasilkan skor risiko atau rekomendasi evakuasi.
-
+                <div class="assessment-unavailable-note">
+                    Kondisi di pos pemantauan tidak menentukan keamanan rumah Anda. Ikuti informasi resmi BMKG dan BPBD.
                 </div>
 
-                <a href="{{ route('maps') }}"
-
-                   class="mt-4 inline-flex font-extrabold text-emerald-800 hover:underline">
-
-                    ← Kembali ke Peta Kebencanaan
-
-                </a>
-
+                <div class="risk-footer-link-wrap">
+                    <a href="{{ route('maps') }}" class="risk-hairline-link">
+                        ← Kembali ke Peta Kebencanaan
+                    </a>
+                </div>
             </section>
 
         </aside>
@@ -755,17 +324,7 @@
 
 </main>
 
-<footer class="mt-8 bg-emerald-950 px-5 py-7 text-center text-sm text-emerald-50/80">
-
-    SiagaNow — Kesiapsiagaan Bencana Banjir dan Tanah Longsor
-
-</footer>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-
-        crossorigin=""></script>
+@include('partials.site-footer', ['footerContext' => 'Kesiapsiagaan Bencana Banjir dan Tanah Longsor'])
 
 <script>
 
@@ -785,21 +344,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    if (typeof L === 'undefined') {
-
-        message.textContent =
-
-            'Leaflet gagal dimuat. Periksa koneksi internet dan muat ulang halaman.';
-
-        return;
-
+    const map = window.L ? L.map(mapEl).setView([-0.9471, 100.4172], 8) : null;
+    if (!map) {
+        message.textContent = 'Peta tidak tersedia. Gunakan lokasi perangkat atau cari alamat.';
     }
 
-    const center = [-0.9471, 100.4172];
-
-    const map = L.map(mapEl).setView(center, 8);
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
         minZoom: 5,
 
@@ -818,6 +368,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const warningHeadingStatus = document.getElementById('warning-heading-status');
     const warningResults = document.getElementById('weather-warning-results');
+    const warningPanel = document.getElementById('weather-warning-panel');
 
     function clearWarningResults() {
         if (warningResults) warningResults.replaceChildren();
@@ -831,11 +382,22 @@ document.addEventListener('DOMContentLoaded', function () {
         return element;
     }
 
-    function renderWeatherWarnings(data) {
+    function renderWeatherWarnings(data, successful = true) {
         if (!warningHeadingStatus || !warningResults) return;
         clearWarningResults();
 
-        const status = data && data.status ? data.status : 'unknown';
+        const completeness = data?.completeness;
+        const rawStatus = data?.status;
+        const status = successful && rawStatus === 'warning_found'
+            ? 'warning_found'
+            : successful && rawStatus === 'no_warning_found' && completeness === 'complete'
+                ? 'no_warning_found'
+                : 'unknown';
+        if (warningPanel) {
+            warningPanel.dataset.warningState = ['warning_found', 'no_warning_found'].includes(status)
+                ? status
+                : 'unknown';
+        }
         const warnings = Array.isArray(data && data.warnings) ? data.warnings : [];
         const heading = {
             warning_found: 'Peringatan BMKG ditemukan untuk titik ini.',
@@ -843,6 +405,26 @@ document.addEventListener('DOMContentLoaded', function () {
             unknown: 'Status peringatan belum dapat diverifikasi.'
         };
         warningHeadingStatus.textContent = heading[status] || heading.unknown;
+
+        const coverageLabels = {
+            complete: 'Cakupan peringatan lengkap untuk pemeriksaan ini.',
+            partial: 'Cakupan peringatan sebagian. Sebagian data belum dievaluasi.',
+            unavailable: 'Cakupan peringatan tidak tersedia.'
+        };
+        const coverage = Object.hasOwn(coverageLabels, completeness)
+            ? coverageLabels[completeness]
+            : 'Cakupan peringatan belum dapat diverifikasi.';
+        addWarningText(warningResults, 'p', coverage, 'text-xs leading-5 text-slate-700');
+        const timestamps = [
+            ['Sumber', data?.source],
+            ['Data diambil', data?.fetched_at],
+            ['Diperiksa', data?.checked_at]
+        ].filter(([, value]) => typeof value === 'string' && value.length > 0);
+        if (timestamps.length > 0) {
+            addWarningText(warningResults, 'p',
+                timestamps.map(([label, value]) => label + ': ' + value).join(' · '),
+                'text-xs leading-5 text-slate-700');
+        }
 
         if (status === 'warning_found' && warnings.length > 0) {
             warningHeadingStatus.className = 'mt-1 text-sm leading-5 font-bold text-red-900';
@@ -870,7 +452,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         warningHeadingStatus.className = 'mt-1 text-sm leading-5 ' + (status === 'no_warning_found' ? 'text-amber-900' : 'text-red-800');
-        const messageText = data && data.message ? data.message : 'Peringatan belum dapat diperiksa. Coba lagi nanti.';
+        const messageText = status === 'unknown' && rawStatus === 'no_warning_found'
+            ? 'Status titik ini belum dapat dipastikan dari cakupan yang tersedia.'
+            : data?.message || 'Peringatan belum dapat diperiksa. Coba lagi nanti.';
         addWarningText(warningResults, 'p', messageText, 'text-sm leading-6 text-red-800');
         if (status === 'no_warning_found') {
             addWarningText(warningResults, 'p', 'Tidak ditemukannya peringatan pada titik ini bukan jaminan lokasi aman dan tidak menggantikan peringatan darurat.', 'text-xs leading-5 text-amber-900');
@@ -879,6 +463,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     async function checkWeatherWarnings(lat, lon) {
         const requestNumber = ++warningRequestNumber;
+        if (warningPanel) warningPanel.dataset.warningState = 'pending';
         if (warningHeadingStatus) warningHeadingStatus.textContent = 'Memeriksa feed peringatan BMKG…';
         if (warningResults) {
             clearWarningResults();
@@ -893,7 +478,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
             if (requestNumber !== warningRequestNumber) return;
             if (!response.ok && (!data || !data.status)) throw new Error('Layanan peringatan tidak tersedia.');
-            renderWeatherWarnings(data);
+            renderWeatherWarnings(data, response.ok);
         } catch (error) {
             if (requestNumber !== warningRequestNumber) return;
             renderWeatherWarnings({
@@ -904,27 +489,119 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function setHomeLocation(lat, lon, label) {
+    let selectionVersion = 0;
+    let assessmentVersion = 0;
+    const centroids = @js($training['centroids'] ?? []);
+    const regions = @js($training['regions'] ?? []);
+    const address = document.getElementById('address');
+    const save = document.getElementById('save-assessment');
+    const readouts = document.querySelectorAll('.risk-telemetry-copy, .risk-item');
+    const original = Array.from(readouts, item => item.cloneNode(true));
+    const regionLabel = document.querySelector('.risk-telemetry-pill');
+    const originalLabel = regionLabel.textContent;
+    const initialWarning = warningHeadingStatus?.textContent;
+
+    const areaNames = new Map(Object.keys(centroids).map(name => [name.toLowerCase(), name]));
+    for (const option of address.list.options) {
+        const name = option.value.split(',')[0];
+        if (Object.hasOwn(centroids, name)) areaNames.set(option.value.toLowerCase(), name);
+    }
+
+    function selectTrainingDistrict(query) {
+        const name = areaNames.get(query.toLowerCase());
+        if (!name) return false;
+        const {lat, lng, radius_deg: radius} = centroids[name];
+        const region = regions[name];
+        ++selectionVersion;
+        ++assessmentVersion;
+        ++warningRequestNumber;
+        document.getElementById('address-submit').disabled = false;
+        restoreReadouts();
+        clearWarningResults();
+        if (warningPanel) warningPanel.dataset.warningState = 'unknown';
+        if (warningHeadingStatus) warningHeadingStatus.textContent = initialWarning;
+        // A district reference must never enter the residential save or warning flow.
+        selectedHomeLat = selectedHomeLon = null;
+        save.disabled = true;
+        document.getElementById('assessment-status').textContent = '';
+        coords.textContent = lat.toFixed(5) + ', ' + lng.toFixed(5);
+        message.textContent = 'Pusat wilayah ' + name + '. Pilih titik rumah untuk pemeriksaan pribadi.';
+        addressStatus.textContent = name + ' · ' + (region?.summary ?? 'Belum ada pengukuran untuk wilayah ini.');
+        if (map) {
+            map.stop();
+            if (homeMarker) map.removeLayer(homeMarker);
+            const popup = document.createElement('div');
+            addWarningText(popup, 'strong', name);
+            addWarningText(popup, 'div', 'Pusat wilayah · Batas administrasi BIG');
+            if (region) addWarningText(popup, 'div', 'Skenario SiagaNow · ' + region.weather.condition +
+                ' · ' + region.weather.temperature + ' °C');
+            const icon = L.divIcon({
+                className: 'sn-area-pin', iconSize: [26, 34], iconAnchor: [13, 33], popupAnchor: [0, -31],
+                html: '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 32C11 29 1 19 1 13a12 12 0 1 1 24 0c0 6-10 16-12 19Z" fill="currentColor" stroke="white" stroke-width="2"/><circle cx="13" cy="13" r="4" fill="white"/></svg>'
+            });
+            homeMarker = L.marker([lat, lng], {title: name, icon}).addTo(map)
+                .bindPopup(popup, {className: 'sn-map-popup', autoPan: false});
+            const zoom = map.getBoundsZoom([[lat-radius,lng-radius],[lat+radius,lng+radius]], false, [32,32]);
+            map.flyTo([lat, lng], zoom, {duration: .65, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches});
+            homeMarker.openPopup();
+        }
+        if (!region) {
+            regionLabel.textContent = name + ' · Belum ada pengukuran';
+            return true;
+        }
+        regionLabel.textContent = 'Skenario SiagaNow · ' + name;
+        const at = region.updated_at.slice(11, 16) + ' WIB';
+        const rows = [
+            ['Tinggi muka air', region.water == null ? 'Belum tersedia' : region.water + ' cm', region.site],
+            ['Kelembapan tanah', region.soil == null ? 'Belum tersedia' : region.soil + '%', at],
+            ['Riwayat kejadian', region.events + ' kejadian', '30 hari terakhir'],
+            ['Risiko banjir', region.water == null ? 'Belum ada pengukuran muka air.' : 'Muka air di ' + region.site + '.', 'Belum dinilai'],
+            ['Risiko tanah longsor', 'Kelembapan tanah saja belum menentukan risiko longsor.', 'Belum dinilai'],
+            ['Peluang hujan', region.weather.condition + ' · ' + region.weather.temperature + ' °C · Kelembapan ' + region.weather.humidity + '% · Angin ' + region.weather.wind_kmh + ' km/jam', region.weather.rain_probability_pct + '%'],
+        ];
+        if (region.alert) {
+            const index = region.alert.monitor_id === 'M2' ? 4 : 3;
+            rows[index][1] = region.alert.title;
+            rows[index][2] = region.alert.status;
+        }
+        readouts.forEach((item, i) => {
+            const fields = item.querySelectorAll('.risk-telemetry-label, strong, small, h3, p, .risk-status-pill');
+            fields.forEach((element, j) => element.textContent = rows[i][j]);
+        });
+        return true;
+    }
+    if (Object.keys(centroids).length) {
+        address.value = @js($training['district'] ?? '');
+        selectTrainingDistrict(address.value);
+    }
+    address.addEventListener('input', () => {
+        ++selectionVersion;
+        document.getElementById('address-submit').disabled = false;
+    });
+
+    function restoreReadouts() {
+        readouts.forEach((item, i) => item.replaceChildren(...original[i].cloneNode(true).childNodes));
+        regionLabel.textContent = originalLabel;
+    }
+
+    function setHomeLocation(lat, lon, label, fromSearch = false) {
+        ++selectionVersion;
+        ++assessmentVersion;
+        document.getElementById('address-submit').disabled = false;
+        document.getElementById('assessment-status').textContent = '';
+        if (!fromSearch) address.value = '';
+        map?.stop();
+        restoreReadouts();
+        save.disabled = false;
+        addressStatus.textContent = 'Lokasi rumah dipilih.';
         selectedHomeLat = lat;
         selectedHomeLon = lon;
 
-        const point = [lat, lon];
-
-        if (homeMarker) {
-
-            map.removeLayer(homeMarker);
-
+        if (map) {
+            if (homeMarker) map.removeLayer(homeMarker);
+            homeMarker = L.marker([lat, lon]).addTo(map).bindPopup('Lokasi rumah yang dipilih').openPopup();
+            map.setView([lat, lon], 15);
         }
-
-        homeMarker = L.marker(point)
-
-            .addTo(map)
-
-            .bindPopup('Lokasi rumah yang dipilih')
-
-            .openPopup();
-
-        map.setView(point, 15);
 
         coords.textContent =
 
@@ -938,7 +615,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Memilih lokasi rumah dengan mengeklik peta.
 
-    map.on('click', function (event) {
+    map?.on('click', function (event) {
 
         setHomeLocation(
 
@@ -970,9 +647,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             'Meminta izin lokasi perangkat…';
 
+        const version = ++selectionVersion;
+        document.getElementById('address-submit').disabled = false;
         navigator.geolocation.getCurrentPosition(
 
             function (position) {
+                if (version !== selectionVersion) return;
 
                 setHomeLocation(
 
@@ -987,6 +667,7 @@ document.addEventListener('DOMContentLoaded', function () {
             },
 
             function (error) {
+                if (version !== selectionVersion) return;
 
                 const messages = {
 
@@ -1021,103 +702,68 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Pencarian alamat menggunakan Nominatim / OpenStreetMap.
-
-    document.getElementById('address-form').addEventListener('submit', async function (event) {
-
-        event.preventDefault();
-
-        const query = document.getElementById('address').value.trim();
-
-        if (!query) {
-
-            return;
-
+    function parseGeocoderCoordinate(value, min, max) {
+        if (typeof value === 'string') {
+            const decimal = value.trim();
+            if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(decimal)) {
+                return null;
+            }
+            value = Number(decimal);
         }
 
+        return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+            ? value
+            : null;
+    }
+
+    document.getElementById('address-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const query = document.getElementById('address').value.trim();
+        if (typeof selectTrainingDistrict === 'function' && selectTrainingDistrict(query)) return;
+        if (!query) {
+            return;
+        }
+
+        const version = ++selectionVersion;
         addressStatus.textContent = 'Mencari alamat…';
-
         const submit = document.getElementById('address-submit');
-
         submit.disabled = true;
 
         try {
-
-            const url =
-
-                'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' +
-
+            const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' +
                 encodeURIComponent(query + ', Sumatera Barat, Indonesia');
-
-            const response = await fetch(url, {
-
-                headers: {
-
-                    'Accept': 'application/json'
-
-                }
-
-            });
-
+            const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
             if (!response.ok) {
-
                 throw new Error('Layanan pencarian tidak tersedia');
-
             }
 
-            const results = await response.json();
-
-            if (!results.length) {
-
+            const results = await response.json().catch(() => null);
+            if (version !== selectionVersion) return;
+            if (Array.isArray(results) && results.length === 0) {
                 addressStatus.textContent =
-
                     'Alamat tidak ditemukan. Coba gunakan nama wilayah yang lebih spesifik atau tandai langsung pada peta.';
-
                 return;
-
             }
 
-            const result = results[0];
-
-            const lat = Number(result.lat);
-
-            const lon = Number(result.lon);
-
-            if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-
-                throw new Error('Koordinat alamat tidak valid');
-
+            const result = Array.isArray(results) ? results[0] : null;
+            const lat = parseGeocoderCoordinate(result?.lat, -90, 90);
+            const lon = parseGeocoderCoordinate(result?.lon, -180, 180);
+            const label = typeof result?.display_name === 'string' ? result.display_name.trim() : '';
+            if (!result || typeof result !== 'object' || Array.isArray(result) || lat === null || lon === null || !label) {
+                addressStatus.textContent =
+                    'Data pencarian alamat tidak valid. Coba lagi atau tandai lokasi langsung pada peta.';
+                return;
             }
 
-            setHomeLocation(
-
-                lat,
-
-                lon,
-
-                'Lokasi ditemukan: ' + result.display_name +
-
-                '. Ini bukan penilaian risiko.'
-
-            );
-
-            addressStatus.textContent =
-
-                'Lokasi ditemukan dari OpenStreetMap: ' +
-
-                result.display_name;
-
+            setHomeLocation(lat, lon, 'Lokasi ditemukan: ' + label + '. Ini bukan penilaian risiko.', true);
+            addressStatus.textContent = 'Lokasi ditemukan dari OpenStreetMap: ' + label;
         } catch (error) {
-
+            if (version !== selectionVersion) return;
             addressStatus.textContent =
-
                 'Pencarian alamat gagal. Periksa koneksi internet atau tandai lokasi langsung pada peta.';
-
         } finally {
-
-            submit.disabled = false;
-
+            if (version === selectionVersion) submit.disabled = false;
         }
-
     });
 
     // Simpan lokasi dan status pemeriksaan ke backend.
@@ -1130,6 +776,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        const version = ++assessmentVersion;
         button.disabled = true;
         status.textContent = 'Menyimpan pemeriksaan…';
 
@@ -1157,6 +804,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
+            if (version !== assessmentVersion) return;
             if (!response.ok) {
                 if (response.status === 419) {
                     status.textContent = 'Sesi halaman kedaluwarsa. Muat ulang halaman lalu coba lagi.';
@@ -1173,9 +821,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 ' Status: ' + (result.data?.status || 'pending') +
                 '. Skor risiko belum dihitung.';
         } catch (error) {
+            if (version !== assessmentVersion) return;
             status.textContent = 'Gagal menyimpan pemeriksaan. Periksa koneksi dan pastikan Anda sudah masuk.';
         } finally {
-            button.disabled = false;
+            if (version === assessmentVersion) button.disabled = false;
         }
     });
 
@@ -1183,7 +832,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     requestAnimationFrame(function () {
 
-        map.invalidateSize();
+        map?.invalidateSize();
 
     });
 

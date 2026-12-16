@@ -1,0 +1,21 @@
+﻿Feature,Web or service,Baseline classification,Mobile destination
+Edukasi banjir dan longsor,"informasi-banjir, informasi-longsor",Website only,Edukasi Bencana
+Fase bencana dan pemulihan,panduan-kesiapsiagaan,Website only,Edukasi Bencana
+Tas siaga,panduan-kesiapsiagaan,Website only,Tas Siaga
+Checklist keluarga,panduan-kesiapsiagaan,Website only,Checklist Siaga
+Panduan evakuasi,panduan-kesiapsiagaan,Partial Android,Panduan Evakuasi
+Literasi cuaca dan peringatan,BMKG,Missing both,Edukasi Bencana
+Rencana darurat keluarga,panduan-kesiapsiagaan,Partial Android,Rencana Darurat Keluarga
+"Keluarga, undangan, check-in, pengingat",family-groups,Both,Keluarga
+Kontak resmi dan pribadi,PCC 112,Partial Android,Darurat
+Prakiraan wilayah,"home, weather-forecast",Both,Cuaca
+Peringatan lokasi dan publik,"weather-warning, managed-alerts",Partial Android,Peringatan Dini
+"Peta, jalan dan zona","maps, affected-roads",Partial Android,Peta
+Shelter dan navigasi,shelters,Both,Shelter
+Berita terbit dan tautan asli,news,Partial Android,Berita
+Cek risiko,risk-assessments,Both,Cek Risiko
+"Laporan, bukti dan riwayat",reports,Both,"Buat Laporan, Riwayat Laporan"
+Statistik kejadian,home.statistics,Partial Android,Beranda
+"Profil, tema, notifikasi","profile, flood-notifications",Both,Header
+Bantuan dan tentang,-,Missing both,"Bantuan, Tentang Aplikasi"
+Pemantauan banjir dan analisis laporan,"ai.manage, reports.manage",Administrator-only,Restricted

@@ -1,0 +1,8 @@
+# Supply your own labeled dataset; no images/weights are bundled.
+path: ../datasets/flood
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: water_surface
+  1: staff_gauge
