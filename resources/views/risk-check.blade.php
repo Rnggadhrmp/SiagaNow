@@ -53,16 +53,16 @@
 <main class="risk-page" aria-label="Cek Risiko Rumah Anda">
 
     <!-- Compact Operational Header Bar -->
-    <section class="risk-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="risk-page-title">
-        <div class="risk-overview-copy">
-            <span class="risk-overview-eyebrow">
+    <section class="sn-op-header bento-card" data-reveal data-reveal-delay="0" aria-labelledby="risk-page-title">
+        <div class="sn-op-header-copy">
+            <span class="sn-op-eyebrow">
                 <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
                 Pemeriksaan Lokasi · Sumatera Barat
             </span>
             <h1 id="risk-page-title">Cek Risiko Rumah Anda</h1>
-            <p class="risk-overview-sub">Cari alamat rumah atau tandai titik pada peta untuk memeriksa peringatan cuaca BMKG dan menyimpan lokasi pemeriksaan.</p>
+            <p class="sn-op-sub">Cari alamat rumah atau tandai titik pada peta untuk memeriksa peringatan cuaca BMKG dan menyimpan lokasi pemeriksaan.</p>
         </div>
-        <div class="risk-overview-actions">
+        <div class="sn-op-actions">
             <a class="risk-back-btn" href="{{ route('maps') }}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
                 Kembali ke Peta
@@ -490,6 +490,20 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     let selectionVersion = 0;
+    function cancelAddressSearch() {
+        ++selectionVersion;
+        const submit = document.getElementById('address-submit');
+        if (submit.disabled) addressStatus.textContent = '';
+        submit.disabled = false;
+    }
+    const camera = map && window.snMotion?.camera(map, cancelAddressSearch);
+    function focusHome(point, zoom) {
+        if (camera) camera.focus(point, zoom, () => homeMarker?.openPopup());
+        else {
+            map.setView(point, zoom, {animate: false});
+            homeMarker.openPopup();
+        }
+    }
     let assessmentVersion = 0;
     const centroids = @js($training['centroids'] ?? []);
     const regions = @js($training['regions'] ?? []);
@@ -522,12 +536,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (warningHeadingStatus) warningHeadingStatus.textContent = initialWarning;
         // A district reference must never enter the residential save or warning flow.
         selectedHomeLat = selectedHomeLon = null;
+        save.removeAttribute('aria-busy');
         save.disabled = true;
         document.getElementById('assessment-status').textContent = '';
         coords.textContent = lat.toFixed(5) + ', ' + lng.toFixed(5);
         message.textContent = 'Pusat wilayah ' + name + '. Pilih titik rumah untuk pemeriksaan pribadi.';
         addressStatus.textContent = name + ' · ' + (region?.summary ?? 'Belum ada pengukuran untuk wilayah ini.');
         if (map) {
+            camera?.cancel();
             map.stop();
             if (homeMarker) map.removeLayer(homeMarker);
             const popup = document.createElement('div');
@@ -542,8 +558,7 @@ document.addEventListener('DOMContentLoaded', function () {
             homeMarker = L.marker([lat, lng], {title: name, icon}).addTo(map)
                 .bindPopup(popup, {className: 'sn-map-popup', autoPan: false});
             const zoom = map.getBoundsZoom([[lat-radius,lng-radius],[lat+radius,lng+radius]], false, [32,32]);
-            map.flyTo([lat, lng], zoom, {duration: .65, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches});
-            homeMarker.openPopup();
+            focusHome([lat, lng], zoom);
         }
         if (!region) {
             regionLabel.textContent = name + ' · Belum ada pengukuran';
@@ -574,10 +589,7 @@ document.addEventListener('DOMContentLoaded', function () {
         address.value = @js($training['district'] ?? '');
         selectTrainingDistrict(address.value);
     }
-    address.addEventListener('input', () => {
-        ++selectionVersion;
-        document.getElementById('address-submit').disabled = false;
-    });
+    address.addEventListener('input', cancelAddressSearch);
 
     function restoreReadouts() {
         readouts.forEach((item, i) => item.replaceChildren(...original[i].cloneNode(true).childNodes));
@@ -590,8 +602,10 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('address-submit').disabled = false;
         document.getElementById('assessment-status').textContent = '';
         if (!fromSearch) address.value = '';
+        camera?.cancel();
         map?.stop();
         restoreReadouts();
+        save.removeAttribute('aria-busy');
         save.disabled = false;
         addressStatus.textContent = 'Lokasi rumah dipilih.';
         selectedHomeLat = lat;
@@ -599,8 +613,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (map) {
             if (homeMarker) map.removeLayer(homeMarker);
-            homeMarker = L.marker([lat, lon]).addTo(map).bindPopup('Lokasi rumah yang dipilih').openPopup();
-            map.setView([lat, lon], 15);
+            homeMarker = L.marker([lat, lon]).addTo(map).bindPopup('Lokasi rumah yang dipilih');
+            focusHome([lat, lon], 15);
         }
 
         coords.textContent =
@@ -647,8 +661,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             'Meminta izin lokasi perangkat…';
 
-        const version = ++selectionVersion;
-        document.getElementById('address-submit').disabled = false;
+        cancelAddressSearch();
+        const version = selectionVersion;
         navigator.geolocation.getCurrentPosition(
 
             function (position) {
@@ -777,7 +791,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const version = ++assessmentVersion;
+        if (button.disabled) return;
         button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
         status.textContent = 'Menyimpan pemeriksaan…';
 
         try {
@@ -817,14 +833,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error(result.message || 'Pemeriksaan gagal disimpan.');
             }
 
+            const assessmentStatus = result.data?.status || 'pending';
             status.textContent = (result.message || 'Pemeriksaan berhasil disimpan.') +
-                ' Status: ' + (result.data?.status || 'pending') +
+                ' Status: ' + (assessmentStatus === 'pending' ? 'Menunggu penilaian' : assessmentStatus) +
                 '. Skor risiko belum dihitung.';
         } catch (error) {
             if (version !== assessmentVersion) return;
             status.textContent = 'Gagal menyimpan pemeriksaan. Periksa koneksi dan pastikan Anda sudah masuk.';
         } finally {
-            if (version === assessmentVersion) button.disabled = false;
+            if (version === assessmentVersion) {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+            }
         }
     });
 
@@ -833,72 +853,6 @@ document.addEventListener('DOMContentLoaded', function () {
     requestAnimationFrame(function () {
 
         map?.invalidateSize();
-
-    });
-
-});
-
-</script>
-
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    document.querySelectorAll('[data-sn-other]').forEach(function (wrap) {
-            if (wrap.dataset.snInitialized === 'true') return;
-            wrap.dataset.snInitialized = 'true';
-
-        const trigger = wrap.querySelector('[data-sn-other-trigger]');
-
-        const panel = wrap.querySelector('[data-sn-other-panel]');
-
-        const chevron = wrap.querySelector('.sn-other-chevron');
-
-        if (!trigger || !panel || wrap.dataset.snInitialized === 'true') return;
-
-        wrap.dataset.snInitialized = 'true';
-
-        function closeMenu() {
-
-            panel.hidden = true;
-
-            trigger.setAttribute('aria-expanded', 'false');
-
-            if (chevron) chevron.style.transform = '';
-
-        }
-
-        trigger.addEventListener('click', function (event) {
-
-            event.stopPropagation();
-
-            const open = trigger.getAttribute('aria-expanded') !== 'true';
-
-            panel.hidden = !open;
-
-            trigger.setAttribute('aria-expanded', String(open));
-
-            if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-
-        });
-
-        document.addEventListener('click', function (event) {
-
-            if (!wrap.contains(event.target)) closeMenu();
-
-        });
-
-        document.addEventListener('keydown', function (event) {
-
-            if (event.key === 'Escape') {
-
-                closeMenu();
-
-                trigger.focus();
-
-            }
-
-        });
 
     });
 

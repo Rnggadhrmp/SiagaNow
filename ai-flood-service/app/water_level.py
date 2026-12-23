@@ -2,12 +2,21 @@
 import math
 
 
-def gauge_tolerance(calibration):
-    value = calibration.get('gauge_tolerance_px', 15)
+def _number(value):
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        raise ValueError('Gauge tolerance must be numeric')
-    tolerance = float(value)
-    if not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError('Expected numeric value')
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError('Number out of range') from exc
+    if not math.isfinite(number):
+        raise ValueError('Expected finite value')
+    return number
+
+
+def gauge_tolerance(calibration):
+    tolerance = _number(calibration.get('gauge_tolerance_px', 15))
+    if tolerance < 0:
         raise ValueError('Gauge tolerance must be finite and non-negative')
     return tolerance
 
@@ -16,8 +25,8 @@ def measure(detections, calibration, minimum_confidence=0.7):
     required = ('bottom_y', 'top_y', 'min_cm', 'max_cm', 'gauge_x', 'width', 'height')
     try:
         tolerance = gauge_tolerance(calibration)
-        c = {key: float(calibration[key]) for key in required}
-        if not calibration.get('id') or not all(math.isfinite(v) for v in c.values()):
+        c = {key: _number(calibration[key]) for key in required}
+        if not calibration.get('id'):
             raise ValueError()
         if not (0 <= c['top_y'] < c['bottom_y'] < c['height'] and 0 <= c['gauge_x'] < c['width']
                 and 0 <= c['min_cm'] < c['max_cm']):
@@ -25,18 +34,19 @@ def measure(detections, calibration, minimum_confidence=0.7):
     except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
         return None, None, None, 'CALIBRATION_NOT_CONFIGURED'
     try:
-        minimum_confidence = float(minimum_confidence)
-        if not math.isfinite(minimum_confidence) or not 0 <= minimum_confidence <= 1:
+        minimum_confidence = _number(minimum_confidence)
+        if not 0 <= minimum_confidence <= 1:
             raise ValueError()
     except (TypeError, ValueError):
         return None, None, None, 'CONFIDENCE_INVALID'
     valid = []
     for detection in detections:
         try:
-            confidence = float(detection['confidence'])
-            bbox = [float(value) for value in detection['bbox']]
+            confidence = _number(detection['confidence'])
+            if not isinstance(detection['bbox'], (tuple, list)):
+                continue
+            bbox = [_number(value) for value in detection['bbox']]
             if (detection['class_name'] in ('water_surface', 'staff_gauge') and len(bbox) == 4
-                    and math.isfinite(confidence) and all(math.isfinite(value) for value in bbox)
                     and 0 <= confidence <= 1 and confidence >= minimum_confidence
                     and bbox[2] > bbox[0] and bbox[3] > bbox[1]):
                 valid.append({**detection, 'confidence': confidence, 'bbox': bbox})

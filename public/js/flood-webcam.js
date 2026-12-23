@@ -69,6 +69,12 @@
         available.forEach((d, i) => select.add(new Option(d.label || `Kamera ${i + 1}`, d.deviceId)));
         select.value = current;
     }
+    function clearReading() {
+        text('water-level', '—');
+        text('alert-status', 'UNKNOWN');
+        el('alert-status').className = 'status';
+        text('observation-info', 'Menunggu observasi valid.');
+    }
     async function stop(message = 'Monitoring dihentikan.', failed = false) {
         const stoppedGeneration = ++generation;
         running = false;
@@ -78,7 +84,7 @@
         const oldSession = session; session = token = null;
         lastProcessed = 0;
         text('camera-state', 'Disconnected'); text('inference-state', failed ? 'Error' : 'Stopped'); text('camera-message', message);
-        text('water-level', '—'); text('alert-status', 'UNKNOWN'); el('alert-status').className = 'status';
+        clearReading();
         el('start-monitor').disabled = false; el('stop-monitor').disabled = true; select.disabled = false;
         if (oldSession) {
             try { await serverPost(root.dataset.stop, {session_id: oldSession}, true); }
@@ -144,7 +150,7 @@
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
             text('camera-message', 'Akses kamera memerlukan HTTPS atau localhost dan browser yang mendukung.'); return;
         }
-        if (el('start-monitor').disabled) return;
+        if (document.hidden || el('start-monitor').disabled) return;
         el('start-monitor').disabled = true;
         el('stop-monitor').disabled = false; select.disabled = true;
         const currentGeneration = ++generation;
@@ -172,6 +178,14 @@
     });
     el('stop-monitor').addEventListener('click', () => stop());
     window.addEventListener('pagehide', () => stop('Halaman ditinggalkan.'));
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            stop('Monitoring dihentikan karena halaman tidak terlihat.');
+        } else {
+            poll();
+            health();
+        }
+    });
     navigator.mediaDevices?.addEventListener('devicechange', () => devices().catch(() => {}));
     function rows(target, values) {
         el(target).replaceChildren(...values.map(cells => {
@@ -198,10 +212,10 @@
         ctx.fillText(new Date(points.at(-1).observed_at).toLocaleTimeString(), 890, 215);
     }
     async function poll(currentGeneration = generation) {
-        if (pollBusy) return; pollBusy = true;
+        if (document.hidden || pollBusy) return; pollBusy = true;
         try {
             const data = await request(root.dataset.feed, {headers: {Accept: 'application/json'}}), latest = data.latest_observation;
-            if (!isCurrent(currentGeneration)) return;
+            if (document.hidden || !isCurrent(currentGeneration)) return;
             text('water-level', latest?.water_level_cm == null ? '—' : Number(latest.water_level_cm).toFixed(1));
             text('alert-status', label(data.status)); el('alert-status').className = `status ${{normal:'status-ok',warning:'status-warn',danger:'status-danger'}[data.status] || ''}`;
             text('observation-info', latest ? `${latest.camera?.location || '—'} · Confidence ${latest.confidence == null ? '—' : (Number(latest.confidence) * 100).toFixed(1) + '%'} · ${latest.observed_at}` : 'Menunggu observasi valid.');
@@ -211,14 +225,18 @@
             text('system-health', `Laravel: ${data.health.laravel} · Database: ${data.health.database} · FCM: ${data.health.fcm} · Heartbeat: ${data.health.heartbeat}`);
         } catch {
             if (isCurrent(currentGeneration)) {
-                text('system-health', 'Laravel / database tidak dapat dijangkau.'); text('water-level', '—'); text('alert-status', 'UNKNOWN');
+                text('system-health', 'Data Laravel / database tidak tersedia.');
+                clearReading();
             }
         }
         finally { pollBusy = false; }
     }
-    async function health() {
-        try { const data = await request(`${root.dataset.service}/health`); text('yolo-health', data.status); }
-        catch { text('yolo-health', 'Disconnected'); }
+    async function health(currentGeneration = generation) {
+        if (document.hidden) return;
+        let status;
+        try { status = (await request(`${root.dataset.service}/health`)).status; }
+        catch { status = 'Disconnected'; }
+        if (!document.hidden && isCurrent(currentGeneration)) text('yolo-health', status);
     }
     devices().catch(() => {}); poll(); health(); setInterval(poll, 3000); setInterval(health, 10000);
 })();

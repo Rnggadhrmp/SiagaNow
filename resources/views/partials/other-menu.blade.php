@@ -33,6 +33,10 @@
     <div class="sn-other-panel" id="sn-other-panel" data-sn-other-panel hidden>
         <p class="sn-other-heading">Informasi & Kesiapsiagaan Bencana</p>
         <div class="sn-other-grid">
+            @if (auth()->check() && Route::has('family.index'))
+                <a class="sn-other-item" href="{{ route('family.index') }}"><strong>Keluarga Siaga</strong></a>
+                <a class="sn-other-item" href="{{ route('emergency.index') }}"><strong>Darurat</strong></a>
+            @endif
             <a href="{{ route('informasi-banjir') }}" class="sn-other-item {{ request()->routeIs('informasi-banjir') ? 'is-current' : '' }}" @if(request()->routeIs('informasi-banjir')) aria-current="page" @endif>
                 <span class="sn-other-icon">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 15.5c2 0 2.5-1.5 4.75-1.5s2.75 1.5 4.75 1.5 2.75-1.5 4.75-1.5 2.75 1.5 4.75 1.5"/><path d="M2.5 20c2 0 2.5-1.5 4.75-1.5s2.75 1.5 4.75 1.5 2.75-1.5 4.75-1.5 2.75 1.5 4.75 1.5"/><path d="M12 3.5c-2.5 3-4.5 5.25-4.5 7.25a4.5 4.5 0 0 0 9 0c0-2-2-4.25-4.5-7.25Z"/></svg>
@@ -71,17 +75,20 @@
     wrap.dataset.snInitialized = 'true';
     const trigger = wrap.querySelector('[data-sn-other-trigger]');
     const panel = wrap.querySelector('[data-sn-other-panel]');
-    const chevron = wrap.querySelector('[data-sn-chevron]');
+    // Inert takes effect immediately, including during the CSS exit.
     function closeMenu() {
         panel.hidden = true;
         trigger.setAttribute('aria-expanded', 'false');
-        if (chevron) chevron.style.transform = '';
+        panel.inert = true;
     }
     trigger.addEventListener('click', function () {
         const open = trigger.getAttribute('aria-expanded') !== 'true';
         panel.hidden = !open;
         trigger.setAttribute('aria-expanded', String(open));
-        if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
+        panel.inert = !open;
+    });
+    wrap.addEventListener('focusout', function (event) {
+        if (event.relatedTarget && !wrap.contains(event.relatedTarget)) closeMenu();
     });
     document.addEventListener('click', function (event) {
         if (!wrap.contains(event.target)) closeMenu();

@@ -16,7 +16,7 @@
             <img src="{{ asset('images/siaganow-nature-emblem.png') }}" alt="Lambang SiagaNow">
             <span class="sn-site-brand-copy">
             @if ($isHome)
-                <span class="sn-site-brand-welcome">Selamat Datang di</span>
+                <span class="sn-site-brand-welcome">{{ request()->attributes->has('visitor_scope') ? 'Pengunjung · Simulasi' : 'Selamat Datang di' }}</span>
             @endif
                 <span id="sn-brand-name" class="sn-site-brand-name">SiagaNow</span>
                 <span id="sn-brand-tagline" class="sn-site-brand-tagline">Siaga Bencana, Selamat Bersama</span>
@@ -67,7 +67,9 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.5a6 6 0 0 0-12 0c0 6-2.5 7.75-2.5 7.75h17S18 14.5 18 8.5Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Notifikasi
                 </a>
                 <a class="sn-site-nav-link sn-site-nav-link--account {{ $isProfile ? 'is-active' : '' }}" href="{{ route('profil') }}" aria-label="Profil" title="Profil" @if($isProfile) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 20.5a7.5 7.5 0 0 0-15 0"/><circle cx="12" cy="8" r="3.75"/></svg><span class="sn-site-account-name">{{ auth()->user()->name ?: 'Profil' }}</span>
+                    @include('partials.account-avatar', ['account' => auth()->user()])
+                    <span class="sn-site-account-name">{{ request()->attributes->has('visitor_scope') ? 'Simulasi' : (auth()->user()->name ?: 'Profil') }}</span>
+                    <span class="sn-site-account-label">{{ request()->attributes->has('visitor_scope') ? 'Simulasi' : 'Profil' }}</span>
                 </a>
             @else
                 <a class="sn-site-nav-link sn-site-nav-link--auth {{ request()->routeIs('login') ? 'is-active' : '' }}" href="{{ route('login') }}">Masuk</a>
@@ -77,5 +79,5 @@
     </div>
 </header>
 <script>
-(function(){if(window.__snThemeFallback)return;window.__snThemeFallback=true;document.addEventListener('DOMContentLoaded',function(){if(window.__snThemeBound)return;var r=document.documentElement,k='siaganow-theme';var s=null;try{s=localStorage.getItem(k);}catch(e){}var t=(s==='dark'||s==='light')?s:(r.getAttribute('data-theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));function apply(v,p){r.setAttribute('data-theme',v);if(p){try{localStorage.setItem(k,v);}catch(e){}}document.querySelectorAll('[data-sn-theme-toggle]').forEach(function(b){var d=v==='dark';b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',d?'Beralih ke mode terang':'Beralih ke mode gelap');b.setAttribute('title',d?'Mode terang':'Mode gelap');});}apply(t,false);document.addEventListener('click',function(ev){if(!ev.target.closest('[data-sn-theme-toggle]'))return;apply(r.getAttribute('data-theme')==='dark'?'light':'dark',true);});var h=document.querySelector('header.sn-site-header');if(h){var onS=function(){h.classList.toggle('is-scrolled',(window.scrollY||0)>12);};onS();window.addEventListener('scroll',onS,{passive:true});}});})();
+(function(){if(window.__snThemeFallback)return;window.__snThemeFallback=true;document.addEventListener('DOMContentLoaded',function(){if(window.__snThemeBound)return;window.__snThemeBound=true;var r=document.documentElement,k='siaganow-theme';var s=null;try{s=localStorage.getItem(k);}catch(e){}var t=(s==='dark'||s==='light')?s:(r.getAttribute('data-theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));function apply(v,p){r.setAttribute('data-theme',v);if(p){try{localStorage.setItem(k,v);}catch(e){}}document.querySelectorAll('[data-sn-theme-toggle]').forEach(function(b){var d=v==='dark';b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',d?'Beralih ke mode terang':'Beralih ke mode gelap');b.setAttribute('title',d?'Mode terang':'Mode gelap');});}apply(t,false);document.addEventListener('click',function(ev){if(!ev.target.closest('[data-sn-theme-toggle]'))return;apply(r.getAttribute('data-theme')==='dark'?'light':'dark',true);});var h=document.querySelector('header.sn-site-header');if(h){var onS=function(){h.classList.toggle('is-scrolled',(window.scrollY||0)>12);};onS();window.addEventListener('scroll',onS,{passive:true});}});})();
 </script>

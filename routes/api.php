@@ -3,10 +3,12 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FamilyGroupController;
 use App\Http\Controllers\Api\FamilyParticipantController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\RiskCheckController;
 use App\Http\Controllers\Api\PublicInfoController;
 use App\Http\Controllers\DisasterReportController;
 use App\Http\Controllers\MapsController;
+use App\Http\Controllers\Api\RegionalWeatherController;
 use App\Http\Controllers\WeatherWarningController;
 use App\Http\Controllers\Api\ManagedSafetyInfoController;
 use App\Http\Controllers\Api\FloodDetectionController;
@@ -21,8 +23,20 @@ Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:auth-login')
     ->name('api.login');
 
+// Stateless connectivity probe. No session, credentials or database access.
+Route::get('/exhibition', function () {
+    return response()->json([
+        'service' => 'SiagaNow',
+        'api' => '/api',
+        'version' => 1,
+        'message' => 'Koneksi SiagaNow berhasil.',
+    ])->header('Cache-Control', 'no-store');
+})->name('api.exhibition');
+
 Route::get('/preparedness', \App\Services\ResidentGuides::class)->name('api.preparedness');
 Route::get('/home', [PublicInfoController::class, 'home'])->name('api.home');
+Route::get('/weather-regions', [RegionalWeatherController::class, 'index']);
+Route::post('/weather-local', [RegionalWeatherController::class, 'forecast']);
 Route::get('/weather-forecast', [PublicInfoController::class, 'weather'])->name('api.weather-forecast');
 Route::get('/news', [PublicInfoController::class, 'news'])->name('api.news');
 Route::get('/hazard-zones', [MapsController::class, 'hazards'])->name('api.hazard-zones');
@@ -39,12 +53,19 @@ Route::post('/ai/detections', [FloodDetectionController::class, 'store'])
     ->name('api.ai.detections.store');
 
 Route::middleware(['auth:sanctum', 'abilities:mobile', 'active.account'])->group(function () {
+    Route::get('/report-notifications', [\App\Http\Controllers\Api\ReportNotificationController::class, 'index']);
+    Route::post('/report-notifications/{notice}/read', [\App\Http\Controllers\Api\ReportNotificationController::class, 'markRead'])
+        ->whereNumber('notice');
     Route::get('/flood-notifications', [FloodNotificationController::class, 'index'])->name('api.flood-notifications.index');
     Route::post('/flood-notifications/{event}/read', [FloodNotificationController::class, 'markRead'])->name('api.flood-notifications.read');
     Route::get('/user', [AuthController::class, 'me'])->name('api.user');
+    Route::post('/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:12,1')->name('api.profile.update');
+    Route::get('/profile/avatar', [ProfileController::class, 'avatar'])->name('api.profile.avatar');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/reports', [DisasterReportController::class, 'apiIndex'])
         ->name('api.reports.index');
+    Route::get('/reports/{report}', [DisasterReportController::class, 'apiDetail'])->whereNumber('report')->name('api.reports.detail');
     Route::post('/reports', [DisasterReportController::class, 'store'])
         ->name('api.reports.store');
     Route::get('/risk-assessments', [RiskCheckController::class, 'indexMobile'])
@@ -62,6 +83,12 @@ Route::middleware(['auth:sanctum', 'abilities:mobile', 'active.account'])->group
         ->name('api.family-groups.update');
     Route::delete('/family-groups/{familyGroup}', [FamilyGroupController::class, 'destroy'])
         ->name('api.family-groups.destroy');
+    Route::put('/family-groups/{familyGroup}/meeting-point', [FamilyGroupController::class, 'meetingPoint'])
+        ->name('api.family-groups.meeting-point');
+    Route::post('/family-groups/{familyGroup}/transfer', [FamilyGroupController::class, 'transfer'])
+        ->name('api.family-groups.transfer');
+    Route::post('/family-groups/{familyGroup}/leave', [FamilyGroupController::class, 'leave'])
+        ->name('api.family-groups.leave');
     Route::post('/family-groups/{familyGroup}/members', [FamilyGroupController::class, 'storeMember'])
         ->name('api.family-groups.members.store');
     Route::put('/family-groups/{familyGroup}/members/{member}', [FamilyGroupController::class, 'updateMember'])

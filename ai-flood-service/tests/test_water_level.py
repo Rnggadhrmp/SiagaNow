@@ -8,6 +8,15 @@ class WaterLevelTests(unittest.TestCase):
         self.objects = [dict(class_name='water_surface', confidence=.9, bbox=[200, 195, 400, 205]),
                         dict(class_name='staff_gauge', confidence=.85, bbox=[310, 100, 330, 300])]
 
+    def test_malformed_numbers_never_produce_measurements(self):
+        for value in [True, False, 10**500, float('inf'), float('nan'), 'abc', None]:
+            for key in ('min_cm', 'gauge_tolerance_px', 'top_y'):
+                self.assertEqual(measure(self.objects, dict(self.cal, **{key: value}))[3],
+                                 'CALIBRATION_NOT_CONFIGURED')
+            self.assertEqual(measure(self.objects, self.cal, value)[3], 'CONFIDENCE_INVALID')
+            for change in [dict(confidence=value), dict(bbox=[value, 195, 400, 205])]:
+                self.assertIsNone(measure([dict(self.objects[0], **change), self.objects[1]], self.cal)[0])
+
     def test_pixel_to_centimeters(self):
         self.assertEqual(measure(self.objects, self.cal), (10.0, .85, 200, None))
 

@@ -1,5 +1,12 @@
 (() => {
     const THEME_KEY = 'siaganow-theme';
+    // Only the public guide is available offline. Never cache a signed-in page.
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
+        window.isSecureContext && !window.location.pathname.startsWith('/admin')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/siaganow-guides.js').catch(() => {});
+        }, { once: true });
+    }
     const root = document.documentElement;
     const reducedMotionQuery = window.matchMedia
         ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -45,7 +52,9 @@
 
     const applyTheme = (theme, persist = false) => {
         const normalized = theme === 'dark' ? 'dark' : 'light';
-        root.setAttribute('data-theme', normalized);
+        if (root.getAttribute('data-theme') !== normalized) {
+            root.setAttribute('data-theme', normalized);
+        }
         if (persist) {
             try {
                 localStorage.setItem(THEME_KEY, normalized);
@@ -55,6 +64,30 @@
         }
         syncThemeButtons(normalized);
     };
+
+    let themeTimer;
+    let themeTransition;
+    function switchTheme(theme) {
+        const apply = () => applyTheme(theme, true);
+        if (isReducedMotion()) return apply();
+        if (document.startViewTransition) {
+            themeTransition?.skipTransition();
+            // Take the old snapshot before invalidating theme styles.
+            const current = document.startViewTransition(() => {
+                root.classList.add('sn-theme-changing');
+                apply();
+            });
+            themeTransition = current;
+            current.finished.finally(() => {
+                if (current === themeTransition) root.classList.remove('sn-theme-changing');
+            });
+        } else {
+            root.classList.add('sn-theme-fallback');
+            apply();
+            clearTimeout(themeTimer);
+            themeTimer = setTimeout(() => root.classList.remove('sn-theme-fallback'), 280);
+        }
+    }
 
     const initThemeToggle = () => {
         if (window.__snThemeBound) {
@@ -68,7 +101,7 @@
             const btn = event.target.closest('[data-sn-theme-toggle]');
             if (!btn) return;
             const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            applyTheme(current === 'dark' ? 'light' : 'dark', true);
+            switchTheme(current === 'dark' ? 'light' : 'dark');
         });
 
         if (window.matchMedia) {
@@ -104,172 +137,344 @@
         window.addEventListener('scroll', update, { passive: true });
     };
 
-    /* ----------------------------------------------------------------------
-       3. Lightweight Hover (Pure CSS — zero JS mousemove/layout thrashing)
-       ---------------------------------------------------------------------- */
-    const initSpotlight = () => {
-        // Intentionally handled via pure CSS :hover border/elevation transitions
-        // to eliminate forced synchronous layout on low-spec devices.
+    const tokens = getComputedStyle(root);
+    // The production CSS minifier can serialize 600ms as .6s.
+    // Motion tokens are constant across themes. Read once before the
+    // entrance observers start writing classes and updating counters.
+    const durations = new Map();
+    const duration = name => {
+        if (!durations.has(name)) {
+            const time = tokens.getPropertyValue('--sn-' + name).trim();
+            const ms = parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+            if (!Number.isFinite(ms)) return ms;
+            durations.set(name, ms);
+        }
+        return durations.get(name);
     };
-
-    /* ----------------------------------------------------------------------
-       4. Smooth Metric Count-Up (500ms ease-out cubic, tabular-nums)
-       ---------------------------------------------------------------------- */
-    const formatCountValue = (value, format) => {
-        const rounded = Math.round(value);
-        if (format === 'id') {
-            return rounded.toLocaleString('id-ID');
-        }
-        if (format === 'comma') {
-            return rounded.toLocaleString('en-US');
-        }
-        return String(rounded);
+    const easing = tokens.getPropertyValue('--sn-ease').trim();
+    duration('data');
+    const play = (el, frames, speed = 'standard') => {
+        if (!el?.animate || isReducedMotion() || document.hidden) return;
+        return el.animate(frames, { duration: duration(speed), easing });
     };
-
-    const animateCountUp = (el) => {
-        if (el.dataset.countupDone === 'true') return;
-        el.dataset.countupDone = 'true';
-
-        const target = Number(el.dataset.countupTarget);
-        const format = el.dataset.countupFormat || 'plain';
-        if (!Number.isFinite(target)) return;
-
-        if (isReducedMotion() || target === 0) {
-            el.textContent = formatCountValue(target, format);
-            return;
-        }
-
-        const duration = 500;
-        const start = performance.now();
-        const step = (now) => {
-            const elapsed = now - start;
-            const progress = Math.min(1, elapsed / duration);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            el.textContent = formatCountValue(target * eased, format);
-            if (progress < 1) {
-                window.requestAnimationFrame(step);
-            } else {
-                el.textContent = formatCountValue(target, format);
-            }
+    // One owner per Leaflet map. A new selection or a manual gesture
+    // invalidates the previous moveend callback before stopping the camera.
+    function camera(map, onGesture) {
+        let finished;
+        const cancel = () => {
+            if (!finished) return;
+            map.off('moveend', finished);
+            finished = null;
+            map.stop();
         };
-        window.requestAnimationFrame(step);
-    };
-
-    /* ----------------------------------------------------------------------
-       5. Scroll-Reveal Stagger + Triggered Count-Up via IntersectionObserver
-       ---------------------------------------------------------------------- */
-    const initRevealAndMetrics = () => {
-        const revealNodes = Array.from(document.querySelectorAll('[data-reveal]'));
-        const countNodes = Array.from(document.querySelectorAll('[data-countup]'));
-
-        if (isReducedMotion() || typeof IntersectionObserver === 'undefined') {
-            revealNodes.forEach((el) => el.classList.add('is-revealed'));
-            countNodes.forEach((el) => animateCountUp(el));
-            return;
-        }
-
-        root.classList.add('sn-reveal-ready');
-
-        const revealElement = (el, delayMs) => {
-            if (el.classList.contains('is-revealed')) return;
-            el.style.setProperty('--reveal-delay', `${delayMs}ms`);
-            el.classList.add('is-revealed');
-            el.querySelectorAll('[data-countup]').forEach((metric) => animateCountUp(metric));
+        const gesture = event => {
+            if (event.type === 'keydown' && !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','+','-','='].includes(event.key)) return;
+            cancel();
+            onGesture?.();
         };
-
-        const revealObserver = new IntersectionObserver(
-            (entries, observer) => {
-                let batchIndex = 0;
-                entries.forEach((entry) => {
-                    if (!entry.isIntersecting) return;
-                    const el = entry.target;
-                    const customDelay = Number(el.dataset.revealDelay);
-                    const delayMs = Number.isFinite(customDelay)
-                        ? customDelay
-                        : Math.min(batchIndex * 45, 270);
-                    batchIndex += 1;
-                    revealElement(el, delayMs);
-                    observer.unobserve(el);
-                });
-            },
-            { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
-        );
-
-        revealNodes.forEach((el) => revealObserver.observe(el));
-
-        // Ensure fast/programmatic scroll jumps or mobile containers never leave cards hidden.
-        const revealAboveFold = () => {
-            const remaining = revealNodes.filter((el) => !el.classList.contains('is-revealed'));
-            if (remaining.length === 0) {
-                window.removeEventListener('scroll', revealAboveFold);
-                document.removeEventListener('scroll', revealAboveFold, true);
+        const el = map.getContainer();
+        const controller = new AbortController();
+        const options = { passive: true, capture: true, signal: controller.signal };
+        for (const event of ['pointerdown', 'wheel', 'keydown']) el.addEventListener(event, gesture, options);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); }, options);
+        map.once('unload', () => {
+            controller.abort();
+            if (finished) map.off('moveend', finished);
+        });
+        const focus = (point, zoom, ready) => {
+            cancel();
+            map.stop().closePopup();
+            if (isReducedMotion() || document.hidden || !window.L.Browser.any3d ||
+                (map.getCenter().equals(point) && map.getZoom() === zoom)) {
+                map.setView(point, zoom, { animate: false });
+                ready?.();
                 return;
             }
-            remaining.forEach((el) => {
-                if (el.getBoundingClientRect().top <= window.innerHeight + 60) {
-                    revealElement(el, 0);
-                    revealObserver.unobserve(el);
-                }
-            });
+            finished = () => {
+                finished = null;
+                ready?.();
+            };
+            map.once('moveend', finished);
+            map.flyTo(point, zoom, { animate: true, duration: duration('camera') / 1000 });
         };
-        window.addEventListener('scroll', revealAboveFold, { passive: true });
-        document.addEventListener('scroll', revealAboveFold, { passive: true, capture: true });
-        window.setTimeout(() => {
-            revealNodes.forEach((el) => {
-                if (!el.classList.contains('is-revealed')) {
-                    revealElement(el, 0);
-                    revealObserver.unobserve(el);
-                }
-            });
-        }, 1200);
+        return { focus, cancel };
+    }
+    window.snMotion = { play, reduced: isReducedMotion, duration, camera };
 
-        // Ensure standalone count-up nodes outside [data-reveal] also trigger cleanly.
-        const countObserver = new IntersectionObserver(
-            (entries, observer) => {
-                entries.forEach((entry) => {
-                    if (!entry.isIntersecting) return;
-                    animateCountUp(entry.target);
-                    observer.unobserve(entry.target);
-                });
-            },
-            { threshold: 0.1 }
-        );
+    // Move a small accent between links on the same row. Keep native page loads,
+    // target attributes, focus and the server-selected active pill intact.
+    function initNavigation() {
+        const nav = document.querySelector('.sn-site-navigation');
+        const current = nav?.querySelector(':scope > .is-active');
+        if (!current || !document.referrer || isReducedMotion()) return;
+        const previous = new URL(document.referrer);
+        if (previous.origin !== location.origin) return;
+        const from = [...nav.querySelectorAll('a')].find(a => a.pathname === previous.pathname);
+        const anchor = from?.closest('.sn-site-other') || from;
+        if (!anchor || anchor === current) return;
+        const start = anchor.getBoundingClientRect();
+        const end = current.getBoundingClientRect();
+        if (Math.abs(start.top - end.top) > 6) return;
+        const line = document.createElement('span');
+        line.className = 'sn-nav-trail';
+        line.setAttribute('aria-hidden', 'true');
+        line.style.left = (end.left + end.width / 2 - 13) + 'px';
+        line.style.top = (end.bottom + 2) + 'px';
+        document.body.append(line);
+        const dx = start.left + start.width / 2 - end.left - end.width / 2;
+        const move = play(line, [
+            { transform: 'translateX(' + dx + 'px)', opacity: .25 },
+            { opacity: 1, offset: .75 },
+            { transform: 'translateX(0)', opacity: 0 },
+        ], 'navigation');
+        if (move) move.finished.then(() => line.remove(), () => line.remove());
+        else line.remove();
+    }
 
-        countNodes.forEach((el) => {
-            if (!el.closest('[data-reveal]')) {
-                countObserver.observe(el);
+    function initCoverage() {
+        const button = document.querySelector('[data-coverage]');
+        if (!button) return;
+        const stage = button.closest('.dash-map-stage');
+        let pinned = false;
+        const show = visible => button.setAttribute('aria-expanded', String(visible));
+        const close = () => {
+            pinned = false;
+            show(false);
+        };
+        button.addEventListener('pointerenter', e => {
+            if (e.pointerType === 'mouse') show(true);
+        });
+        stage.addEventListener('pointerleave', () => {
+            if (!pinned && !button.matches(':focus-visible')) show(false);
+        });
+        button.addEventListener('focus', () => {
+            if (button.matches(':focus-visible')) show(true);
+        });
+        button.addEventListener('click', () => {
+            pinned = !pinned;
+            show(pinned);
+        });
+        button.addEventListener('blur', close);
+        document.addEventListener('pointerdown', e => {
+            if (!stage.contains(e.target)) close();
+        }, { passive: true });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') close();
+        });
+    }
+
+    // Opt in only decorative groups. No opacity gate or scroll listener.
+    const initRevealAndMetrics = () => {
+        const deferred = new Set();
+        const syncVisibility = () => {
+            root.classList.toggle('sn-paused', document.hidden);
+            if (document.hidden) {
+                finishCounts();
+            } else {
+                for (const el of deferred) once.observe(el);
+                deferred.clear();
+            }
+        };
+        document.addEventListener('visibilitychange', syncVisibility);
+        syncVisibility();
+        if (!('IntersectionObserver' in window)) return;
+        const continuous = new IntersectionObserver(entries => {
+            for (const { target, isIntersecting } of entries) {
+                target.classList.toggle('sn-offscreen', !isIntersecting);
             }
         });
+        document.querySelectorAll('.dash-weather, .dash-bottom-provinces, .sn-radar-beacon, .sn-sonar-dot, #shelter-status, #shelter-search button, #submit-report, #save-assessment, #address-submit, form[method="POST"] button[type=submit]')
+            .forEach(el => continuous.observe(el));
+
+        const once = new IntersectionObserver(entries => {
+            for (const { target, isIntersecting } of entries) {
+                if (!isIntersecting) continue;
+                once.unobserve(target);
+                if (isReducedMotion()) continue;
+                if (document.hidden) {
+                    deferred.add(target);
+                    continue;
+                }
+                if (target.matches('[data-countup]')) {
+                    // Start observing exits only after the first visible frame.
+                    continuous.observe(target);
+                    animateCountUp(target, continuous);
+                } else if (target.matches('.dash-map-stage')) {
+                    play(target.querySelector('img'), [
+                        { opacity: .45, transform: 'translateY(4px) scale(.97)' },
+                        { opacity: 1, transform: 'none' },
+                    ], 'data');
+                } else if (target.matches('[data-scenario-ring]')) {
+                    play(target, [
+                        { strokeDashoffset: target.getAttribute('stroke-dasharray') },
+                        { strokeDashoffset: target.getAttribute('stroke-dashoffset') },
+                    ], 'data');
+                } else {
+                    const delay = Math.min(75, Number(target.dataset.revealDelay) || 0);
+                    target.style.setProperty('--reveal-delay', delay + 'ms');
+                    target.classList.add('sn-enter');
+                    target.addEventListener('animationend', e => {
+                        if (e.animationName === 'sn-enter') target.classList.remove('sn-enter');
+                    }, { once: true });
+                }
+            }
+        });
+        document.querySelectorAll([
+            '.edu-card[data-reveal]', '.edu-hero-bento', '.news-filter-bar', '.stats-kpi-card',
+            '.dash-weather', '.dash-news-card', '.dash-bottom-provinces', '.dash-unified-stats',
+            '.report-side-card', '.auth-welcome-panel', '.sn-profile-card', '.news-article-media', '.sn-report-status-card', '[data-countup]', '[data-scenario-ring]', '.dash-map-stage',
+        ].join(',')).forEach(el => once.observe(el));
     };
+
+    const numbers = new Intl.NumberFormat('id-ID');
+    // One frame callback for all visible counts. The original text stays
+    // in the accessibility tree and reserves the final width throughout.
+    const counts = new Map();
+    let countFrame = 0;
+    function finishCount(el, state) {
+        state.observer.unobserve(el);
+        state.display.remove();
+        el.classList.remove('sn-counting', 'sn-offscreen');
+        counts.delete(el);
+    }
+    function finishCounts() {
+        if (countFrame) cancelAnimationFrame(countFrame);
+        countFrame = 0;
+        counts.forEach((state, el) => finishCount(el, state));
+    }
+    function updateCounts(now) {
+        countFrame = 0;
+        if (isReducedMotion() || document.hidden) return finishCounts();
+        for (const [el, state] of counts) {
+            const t = Math.max(0, (now - state.start) / state.ms);
+            if (t >= 1 || !el.isConnected || el.closest('.sn-offscreen')) {
+                finishCount(el, state);
+                continue;
+            }
+            const value = Math.round(state.value * (1 - (1 - t) ** 3));
+            if (value !== state.last) {
+                state.display.textContent = numbers.format(value);
+                state.last = value;
+            }
+        }
+        if (counts.size) countFrame = requestAnimationFrame(updateCounts);
+    }
+    function animateCountUp(el, observer) {
+        if (counts.has(el)) return;
+        const value = Number(el.dataset.countupTarget);
+        const ms = duration('data');
+        if (!Number.isSafeInteger(value) || value <= 0 || !(ms > 0)) return observer.unobserve(el);
+        const display = document.createElement('span');
+        display.setAttribute('aria-hidden', 'true');
+        display.textContent = '0';
+        el.classList.add('sn-counting');
+        el.append(display);
+        counts.set(el, { value, ms, display, observer, start: performance.now(), last: 0 });
+        if (!countFrame) countFrame = requestAnimationFrame(updateCounts);
+    }
 
     /* ----------------------------------------------------------------------
        6. Kesiapsiagaan Dropdown Viewport-Edge Safety Clamp (Left-Aligned)
        ---------------------------------------------------------------------- */
     const initDropdownViewportSafety = () => {
-        const clampPanel = () => {
-            const panel = document.querySelector('.sn-site-header .sn-site-other [data-sn-other-panel]');
-            if (!panel || panel.hidden) return;
-            panel.style.removeProperty('--sn-panel-shift-x');
-            if (window.innerWidth <= 1240) return;
-            const rect = panel.getBoundingClientRect();
-            const margin = 16;
-            if (rect.right > window.innerWidth - margin) {
-                const shift = Math.ceil(rect.right - (window.innerWidth - margin));
-                panel.style.setProperty('--sn-panel-shift-x', `-${shift}px`);
-            }
+        const panel = document.querySelector('.sn-site-header .sn-site-other [data-sn-other-panel]');
+        if (!panel) return;
+        let queued = false;
+        const schedule = () => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => {
+                queued = false;
+                if (panel.hidden) return;
+                const previous = parseInt(panel.style.getPropertyValue('--sn-panel-shift-x'), 10) || 0;
+                const next = window.innerWidth <= 1240 ? 0 :
+                    Math.min(0, Math.floor(window.innerWidth - 16 - panel.getBoundingClientRect().right + previous));
+                if (next !== previous) panel.style.setProperty('--sn-panel-shift-x', next + 'px');
+            });
         };
-
-        document.addEventListener('click', (event) => {
-            if (!event.target.closest('[data-sn-other-trigger]')) return;
-            window.requestAnimationFrame(clampPanel);
+        document.addEventListener('click', event => {
+            if (event.target.closest('[data-sn-other-trigger]')) schedule();
         });
-        window.addEventListener('resize', clampPanel, { passive: true });
+        window.addEventListener('resize', schedule, { passive: true });
     };
+
+    function initFeedback() {
+        // Standard POST navigations keep their method, CSRF, redirects and history.
+        // Report, risk and search each own their asynchronous submission state.
+        // Keep server-rendered content in place while the browser fetches
+        // the next document. Don't intercept links or run a synthetic timer.
+        const idle = () => root.classList.remove('sn-navigating');
+        window.navigation?.addEventListener('navigate', event => {
+            if (event.hashChange || event.downloadRequest != null || event.destination.sameDocument ||
+                new URL(event.destination.url).origin !== location.origin) return;
+            root.classList.add('sn-navigating');
+            event.signal.addEventListener('abort', idle, { once: true });
+        });
+        window.navigation?.addEventListener('navigateerror', idle);
+        window.addEventListener('pageshow', idle);
+        const pending = new Set();
+        document.addEventListener('submit', event => {
+            const form = event.target;
+            if (event.defaultPrevented || form.method !== 'post' || form.id === 'report-form') return;
+            if (pending.has(form)) {
+                event.preventDefault();
+                return;
+            }
+            pending.add(form);
+            form.setAttribute('aria-busy', 'true');
+            queueMicrotask(() => { if (event.defaultPrevented) unlock(form); });
+        });
+        function unlock(form) {
+            form.removeAttribute('aria-busy');
+            pending.delete(form);
+        }
+        window.addEventListener('pageshow', () => pending.forEach(unlock));
+        document.addEventListener('invalid', event => {
+            event.target.classList.add('sn-invalid');
+            event.target.addEventListener('input', () => event.target.classList.remove('sn-invalid'), { once: true });
+        }, true);
+        document.querySelectorAll('[data-password-toggle]').forEach(button => {
+            button.addEventListener('click', () => play(button, [{scale: .9}, {scale: 1}], 'fast'));
+        });
+
+        // Only the destination rendered after the native POST can confirm a read.
+        const read = document.querySelector('.sn-notice-page--detail .sn-notice-read-pill.is-read');
+        if (read && performance.getEntriesByType('navigation')[0]?.redirectCount) {
+            play(read, [{scale: .94, opacity: .75}, {scale: 1, opacity: 1}]);
+        }
+        const list = document.querySelector('.sn-notice-list');
+        if (list) {
+            const presented = new WeakSet(list.children);
+            const updates = new MutationObserver(records => {
+                for (const change of records) {
+                    for (const item of change.addedNodes) {
+                        if (!item.querySelector?.('.sn-notice-badge--normal') || presented.has(item)) continue;
+                        presented.add(item);
+                        play(item, [{opacity: .8, translate: '0 6px'}, {opacity: 1, translate: 'none'}]);
+                    }
+                    const sibling = change.nextSibling;
+                    const next = sibling?.nodeType === Node.ELEMENT_NODE ? sibling : sibling?.nextElementSibling;
+                    if (change.removedNodes.length && next?.querySelector?.('.sn-notice-badge--normal')) {
+                        play(next, [{ translate: '0 8px' }, { translate: 'none' }]);
+                    }
+                }
+            });
+            updates.observe(list, {childList: true});
+            window.addEventListener('pagehide', () => updates.disconnect());
+            window.addEventListener('pageshow', () => updates.observe(list, {childList: true}));
+        }
+    }
 
     const boot = () => {
         initThemeToggle();
         initScrollEngine();
-        initSpotlight();
+        initNavigation();
+        initFeedback();
+        // Stable per page. Only the decoration density changes.
+        if (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4) {
+            root.classList.add('sn-compact-motion');
+        }
+        initCoverage();
         initRevealAndMetrics();
         initDropdownViewportSafety();
     };

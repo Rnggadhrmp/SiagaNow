@@ -56,10 +56,14 @@
                 <p class="sn-op-sub">{{ $examples ? 'Anda belum mengirim laporan. Riwayat berikut adalah cerita fiksi.' : 'Hanya laporan yang dikirim dari akun ini yang ditampilkan. Status awal menunggu pemeriksaan petugas.' }}</p>
             </div>
             <div class="sn-op-actions">
+                @isset($detail)
+                <a class="sn-notice-btn" href="{{ route('notifications.index', ['category' => 'reports', 'page' => max(1, request()->integer('page'))]) }}">Kembali ke notifikasi</a>
+                @else
                 <a href="{{ route('report') }}" class="sn-notice-btn">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
                     <span>Kembali ke formulir laporan</span>
                 </a>
+                @endisset
             </div>
         </section>
 
@@ -120,7 +124,7 @@
             @endforelse
         </section>
 
-        @if($reports->hasPages())
+        @if(!isset($detail) && $reports->hasPages())
             <div class="news-pagination-wrap bento-card">
                 {{ $reports->links() }}
             </div>

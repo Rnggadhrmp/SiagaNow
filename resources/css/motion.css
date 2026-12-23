@@ -1,0 +1,202 @@
+/* Resident pages only. Durations are shared with app.js via computed style. */
+:root {
+    --sn-instant: 100ms;
+    --sn-fast: 150ms;
+    --sn-standard: 220ms;
+    --sn-navigation: 280ms;
+    --sn-entrance: 350ms;
+    --sn-data: 600ms;
+    --sn-camera: 440ms;
+    --sn-ease: cubic-bezier(.22, 1, .36, 1);
+}
+body[data-page] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--sn-accent-text, #087457) !important;
+    outline-offset: 3px;
+}
+body[data-page] :is(.dash-weather, .dash-bottom-cta, .site-footer) a:focus-visible {
+    outline-color: #a7f3d0 !important;
+}
+body[data-page] :is(input:not([type=checkbox],[type=radio]), textarea, select) {
+    transition: border-color var(--sn-fast), background-color var(--sn-fast), box-shadow var(--sn-standard);
+}
+[data-sn-chevron] { transition: rotate var(--sn-standard) var(--sn-ease); }
+[aria-expanded=true] [data-sn-chevron] { rotate: 180deg; }
+@keyframes sn-enter {
+    from { opacity: .74; translate: 0 8px; }
+    to { opacity: 1; translate: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .sn-enter { animation: sn-enter var(--sn-entrance) var(--sn-ease) var(--reveal-delay, 0ms) backwards; }
+    .sn-site-nav-link > svg, [data-password-toggle] svg { transition: scale var(--sn-fast) var(--sn-ease); }
+    .sn-site-nav-link:is(:hover,:focus-visible) > svg { scale: 1.08; }
+    body[data-page] :is(button:not(:disabled),.sn-button):not(.leaflet-control *) {
+        transition-property: color, background-color, border-color, box-shadow, transform, scale, translate;
+        transition-duration: var(--sn-fast);
+    }
+    body[data-page] :is(button:not(:disabled),.sn-button):active { scale: .98; }
+    @media (hover: hover) and (pointer: fine) {
+        body[data-page] :is(button[type=submit]:enabled, .sn-button):hover { translate: 0 -1px; }
+    }
+    /* Snapshot only for an explicit theme change, never on navigation. */
+    html.sn-theme-changing::view-transition-old(root) {
+        animation: sn-theme-fade 250ms ease-in-out both;
+        mix-blend-mode: normal;
+        z-index: 1;
+    }
+    html.sn-theme-changing::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    /* Only suppress surface transitions that would compete with the snapshot. */
+    html.sn-theme-changing body[data-page] :is(
+        .sn-topo-base, .sn-site-header, .sn-site-header img, .sn-theme-icon,
+        a, button, input, textarea, select, .bento-card, .guide-check-row,
+        .guide-check-box, .guide-check-text, .dash-overview, .dash-shelters li,
+        .dash-map-dot, .dash-map-tag
+    ) { transition: none !important; }
+    html.sn-theme-fallback :is(body, header, main, footer, .bento-card, a, button, input, h1, h2, p) {
+        transition: background-color 250ms, border-color 250ms, color 250ms !important;
+    }
+}
+@keyframes sn-theme-fade { to { opacity: 0; } }
+html.sn-paused body[data-page] *, html.sn-paused body[data-page] *::before,
+html.sn-paused body[data-page] *::after, .sn-offscreen, .sn-offscreen *,
+.sn-offscreen::before, .sn-offscreen::after, .sn-offscreen *::after, .sn-offscreen *::before {
+    animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    body[data-page] *, body[data-page] *::before, body[data-page] *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+.sn-nav-trail {
+    position: fixed;
+    z-index: 1200;
+    width: 26px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--sn-accent-text, #087457);
+    pointer-events: none;
+}
+/* The final text reserves space and remains available to assistive technology. */
+[data-countup] { font-variant-numeric: tabular-nums; }
+/* Preserve every weather condition, with fewer heavy-rain streaks on
+   constrained devices. Medium and light rain keep their own density. */
+html.sn-compact-motion .sn-drop:nth-last-child(n+8) { display: none; }
+.sn-counting { position: relative; -webkit-text-fill-color: transparent; }
+.sn-counting > span { position: absolute; inset: 0; -webkit-text-fill-color: currentColor; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .sn-rays { transform-origin: 0 0; animation: sn-rotate 36s linear infinite; }
+    .sn-stars { animation: sn-twinkle 4s ease-in-out infinite alternate; }
+    .sn-cloud-far { animation: sn-drift 9s ease-in-out infinite alternate-reverse; }
+    .sn-cloud-near { animation: sn-drift 6s ease-in-out infinite alternate; }
+    .sn-cloud-light { animation: sn-light 4s ease-in-out infinite alternate; }
+    .sn-drop { animation: sn-fall var(--fall) linear var(--phase) infinite; }
+}
+@keyframes sn-rotate { to { transform: rotate(360deg); } }
+@keyframes sn-drift { from { transform: translateX(-3.57%); } to { transform: translateX(4.46%); } }
+@keyframes sn-fall {
+    from { transform: translate(2px,-4px); opacity: 0; }
+    24%, 68% { opacity: .95; }
+    to { transform: translate(-4px,15px); opacity: 0; }
+}
+@keyframes sn-light { from { opacity: .02; } to { opacity: .32; } }
+@keyframes sn-twinkle { to { opacity: .55; } }
+
+@media (prefers-reduced-motion: no-preference) {
+    .leaflet-popup-content-wrapper { animation: sn-enter var(--sn-standard) var(--sn-ease); }
+    #shelter-status button { transition: background-color var(--sn-fast), border-color var(--sn-fast), box-shadow var(--sn-standard); }
+    .leaflet-marker-icon.sn-selected { animation: sn-mark var(--sn-entrance) var(--sn-ease); }
+}
+@keyframes sn-mark { from { scale: .94; } 60% { scale: 1.08; } }
+#shelter-status[aria-busy=true]:not(:has(button))::after {
+    display: block;
+    content: "";
+    border-radius: 8px;
+    height: 36px;
+    background: linear-gradient(100deg, transparent, #7baf972a, transparent) 100% 0 / 200% 100%, #7baf9712;
+    animation: sn-loading 1.5s ease infinite;
+}
+@keyframes sn-loading { to { background-position: -100% 0; } }
+
+.sn-confirmation { display: inline-block; vertical-align: middle; margin-inline-end: 8px; }
+.sn-remove-file {
+    flex: none;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 50%;
+    background: var(--sn-card-inset-bg);
+    color: var(--sn-ink);
+    font-size: 20px;
+}
+.file-drop:has(+ input:focus-visible) { outline: 3px solid var(--sn-accent-text); }
+.report-file-list { overflow: clip; }
+.report-file-list > div > span { min-width: 0; overflow-wrap: anywhere; }
+.sn-invalid:invalid { border-color: var(--sn-danger, #b33636) !important; }
+.sn-subpage .guide-progress-badge { position: relative; overflow: hidden; }
+.guide-progress-badge::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: currentColor;
+    opacity: .72;
+    transform: translateX(calc(var(--completion, 0%) - 100%));
+    transition: transform var(--sn-navigation) var(--sn-ease);
+}
+body[data-page] :is(form[aria-busy=true] button[type=submit], button[aria-busy=true],
+#shelter-search:has(+ #shelter-status[aria-busy=true]) button, #address-submit:disabled, #save-assessment[aria-busy=true]) {
+    cursor: progress;
+    background-image: linear-gradient(110deg, transparent 35%, #ffffff26 49%, transparent 65%) !important;
+    background-size: 220% 100% !important;
+    animation: sn-loading 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .sn-confirmation { animation: sn-enter var(--sn-entrance) var(--sn-ease); }
+    .sn-confirmation path { stroke-dasharray: 1; animation: sn-check 480ms var(--sn-ease); }
+    .sn-profile-avatar { animation: sn-mark var(--sn-entrance) var(--sn-ease); }
+    .sn-notice-read-pill { transition: color var(--sn-fast), background-color var(--sn-standard); }
+    .sn-subpage .guide-check-row .guide-check-box {
+        transition: background-color var(--sn-fast), border-color var(--sn-fast), scale var(--sn-fast);
+    }
+    .guide-check-row:active .guide-check-box { scale: .92; }
+    .news-compact-thumb { overflow: hidden; }
+    .news-compact-thumb img { transition: scale var(--sn-navigation) var(--sn-ease); }
+    a:is(:hover,:focus-visible) .news-compact-thumb img { scale: 1.035; }
+    .news-editorial-card:focus-within .news-editorial-thumb > img { transform: scale(1.04); }
+    :is(.news-filter-pill, .news-pagination-wrap a, .sn-notice-page-btn):active { scale: .98; }
+    @media (hover: hover) and (pointer: fine) {
+        .news-editorial-card:has(a:hover) { translate: 0 -2px; }
+        .news-editorial-card:has(a) { transition: translate var(--sn-standard) var(--sn-ease); }
+    }
+}
+@keyframes sn-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+html.sn-navigating body[data-page]::after {
+    content: "";
+    position: fixed;
+    z-index: 2000;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(100deg, transparent, #34d399, transparent) 100% 0 / 200% 100%;
+    animation: sn-loading 1.1s linear infinite;
+    pointer-events: none;
+}
+#evidence-preview {
+    background: var(--sn-surface);
+    color: var(--sn-ink);
+    margin: auto;
+    border-radius: var(--radius-card);
+    width: min(90vw, 680px);
+    padding: 16px;
+    opacity: 0;
+    translate: 0 8px;
+    transition: opacity var(--sn-fast), translate var(--sn-standard) var(--sn-ease),
+                display var(--sn-standard) allow-discrete, overlay var(--sn-standard) allow-discrete;
+}
+#evidence-preview[open] { opacity: 1; translate: none; }
+#evidence-preview::backdrop { background: rgb(2 27 22 / .68); }
+#evidence-preview form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+#evidence-name { overflow-wrap: anywhere; font-weight: 600; }
+#evidence-preview img { max-height: 70dvh; margin: auto; object-fit: contain; border-radius: 10px; }
+@starting-style { #evidence-preview[open] { opacity: 0; translate: 0 8px; } }

@@ -87,6 +87,17 @@ class ReportController extends Controller
             }
             $audit->record($request, 'report.status_changed', 'Status laporan diubah oleh petugas.', $current, $metadata, requirePersisted: true);
 
+            // Flood alerts are shared. These receipts belong only to the reporter.
+            // Keep status changes available during a staged schema rollout.
+            if (DB::getSchemaBuilder()->hasTable('report_status_notifications')) {
+                DB::table('report_status_notifications')->insert([
+                    'user_id' => $current->user_id,
+                    'disaster_report_id' => $current->id,
+                    'status' => $current->status,
+                    'created_at' => now(),
+                ]);
+            }
+
             return true;
         });
 

@@ -101,3 +101,29 @@ SiagaNow is a disaster preparedness and early warning platform focused on floods
 - WCAG AA contrast (≥ 4.5:1 normal text, ≥ 3:1 large text/UI components).
 - Dual-tone focus ring (`3px` paper inner + `6px` deep forest outer on light surfaces; `#F0B429` ring on dark surfaces).
 - Full `prefers-reduced-motion` compliance across CSS and Flutter.
+
+## DESIGN-01 · Acuan publik per 16 Desember 2026
+
+Bagian ini memperbarui panduan lama hanya untuk web publik dan Android. Acuan visual adalah Beranda yang sedang dikerjakan dengan kontur topografi. Admin tidak berubah.
+
+|Peran|Token CSS|Terang|Gelap|
+|---|---|---|---|
+|Kanvas|--sn-atmo-base|#F2F7F5|#07110F|
+|Kartu|--sn-card-bg|#FFFFFF|#101D19|
+|Bidang sekunder|--sn-card-inset-bg|#F3F7F5|#172721|
+|Aksi|--sn-forest|#065F46|#20C997|
+|Teks|--sn-ink|#102D25|#F0F7F4|
+|Metadata|--sn-muted|#526963|#A6BBB3|
+|Pemisah|--sn-divider|#E4ECE8|#263A33|
+|Garis kartu|--sn-card-border|#0F503C 8%|#6EE7B7 10%|
+|Bayangan|--sn-shadow-card|0 4px 16px #00281E 6%|0 4px 16px hitam 18%|
+|Footer web|site-footer|#033D2E|#050D0B|
+
+Header C memakai .dash-overview atau .sn-op-header. Gradien dari kartu ke #E7F5EF atau #103329, tepi emerald 10% atau 14%, radius 16 px, ruang 24 × 28 px, jarak aksi 12 px. Di bawah atau sama dengan 960 px aksi turun ke baris berikutnya. Detail artikel, detail notifikasi dan formulir autentikasi mempertahankan judul kontekstual. Gunakan --sn-page-title, --sn-font-body dan --sn-font-display. Status harus menyertakan teks, sumber, waktu dan penanda simulasi sesuai data yang tersedia.
+
+### Komponen dan keadaan
+
+- .sn-op-btn dan .sn-button--primary memakai --sn-forest dan --sn-on-primary. Aksi sekunder mempertahankan teks dan batas, aksi keluar memakai warna bahaya. Aksi kepala 44 px minimum, isian 46 px, radius kontrol 10–12 px. Batas isian --sn-field-border adalah #6E887F atau #719389. Fokus dua lapis dipertahankan.
+- Kartu, pemisah, baris shelter dan tombol pagination dibedakan menurut fungsi. Garis kiri dan teks “Belum dibaca” membedakan notifikasi. Peringatan, bahaya, sukses, informasi dan tidak diketahui memakai keluarga token --sn-warning, --sn-danger, --sn-success, --sn-info dan --sn-unknown. Tombol nonaktif tetap mengikuti atribut disabled dan aria-disabled.
+- Lebar ≤560 px memakai “Profil” untuk tautan akun. Nama lengkap tetap di halaman profil. Pada lebar ≤1040 px formulir daftar tampil sebelum manfaat. Foto berita 16:10 di daftar dengan object-fit cover, teks judul bisa membungkus.
+- Flutter memakai SiagaNowPalette dan ThemeData di lib/core/siaganow_theme.dart. canvas, card, cardElevated, primary, ink, muted dan border mengikuti tabel. Radius kartu 16 dp, kontrol 12 dp, tombol Material dan ikon utama menargetkan 48 dp. Poppins mengikuti skala sistem. Gunakan sectionHeader untuk pengantar ringkas. Lembar dan dialog mengikuti tema. Ilustrasi 990 × 390 tetap sesuai aset topik. Navigasi Beranda, Peta, Darurat, Keluarga, Menu tetap lima tab.

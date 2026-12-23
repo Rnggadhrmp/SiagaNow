@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\ExhibitionScope::class);
         $middleware->web(append: [EnsureCurrentWebSession::class]);
         $middleware->appendToPriorityList(StartSession::class, EnsureCurrentWebSession::class);
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin') || $request->is('admin/*')

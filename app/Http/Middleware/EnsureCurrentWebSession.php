@@ -14,6 +14,10 @@ class EnsureCurrentWebSession
     public function handle(Request $request, Closure $next): Response
     {
         $guard = Auth::guard('web');
+        if ($request->attributes->has('visitor_scope')) {
+            $owner = \App\Models\User::query()->orderBy('id')->firstOrFail();
+            $guard->setUser($owner);
+        }
         $user = $guard->user();
         $session = $request->session();
 
@@ -24,6 +28,11 @@ class EnsureCurrentWebSession
             $session->regenerateToken();
         }
 
-        return $next($request);
+        $response = $next($request);
+        if ($user) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 }

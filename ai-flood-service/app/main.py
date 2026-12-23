@@ -62,9 +62,9 @@ def verify_token(authorization):
         claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
         if not time.time() < claims['exp'] <= time.time()+125:
             raise ValueError()
-        if (not claims['session_id'] or not isinstance(claims['camera_source_id'], int)
+        if (not claims['session_id'] or type(claims['camera_source_id']) is not int
                 or not isinstance(claims['calibration'], dict)
-                or not isinstance(claims['minimum_confidence'], (int, float))
+                or type(claims['minimum_confidence']) not in (int, float)
                 or not 0 <= claims['minimum_confidence'] <= 1):
             raise ValueError()
         return claims

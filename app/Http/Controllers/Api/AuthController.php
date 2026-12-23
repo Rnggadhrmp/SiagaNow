@@ -30,7 +30,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Akun berhasil dibuat.',
-            'data' => $this->userData($user),
+            'data' => $user->refresh()->profileData(),
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
@@ -72,7 +72,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'message' => 'Login berhasil.',
-                'data' => $this->userData($user),
+                'data' => $user->profileData(),
                 'token' => $token->plainTextToken,
                 'token_type' => 'Bearer',
                 'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
@@ -87,19 +87,18 @@ class AuthController extends Controller
         return response()->json(['message' => 'Token sesi ini telah dicabut.']);
     }
 
-    public function me(Request $request): JsonResponse
+    public function me(Request $request, \App\Services\ReportInbox $inbox, \App\Services\FloodNotificationCenter $flood): JsonResponse
     {
-        return response()->json(['data' => $this->userData($request->user())]);
-    }
+        $user = $request->user();
+        $profile = $user->profileData();
+        try {
+            $profile['unread_count'] = $flood->unreadCount($user)
+                + ($inbox->available() ? $inbox->owned($user)->whereNull('read_at')->count() : 0);
+        } catch (\Illuminate\Database\QueryException) {
+            // Optional inbox schema availability must never determine authentication.
+        }
 
-    private function userData(User $user): array
-    {
-        return [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'phone' => $user->phone,
-            'address' => $user->address,
-        ];
+        return response()->json(['data' => $profile])
+            ->header('Cache-Control', 'private, no-store');
     }
 }

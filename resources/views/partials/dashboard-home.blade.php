@@ -2,49 +2,49 @@
     @php
         $region = isset($training) ? $training['regions'][$training['district']] : null;
         $alert = $region['alert'] ?? null;
-        $scenarioWeather = $region && ($weatherForecast['data_type'] ?? null) !== 'actual';
-        if ($scenarioWeather) {
-            $weatherForecast = $region['weather'] + ['current' => $region['weather']];
-        }
         $homeShelters = $featuredShelters->isNotEmpty()
             ? $featuredShelters
             : ($demoMode ? collect($training['shelters'] ?? config('siaganow.demo_shelters', [])) : collect());
-        $forecastCurrent = $weatherForecast['current'] ?? null;
-        $weatherIsActual = ($weatherForecast['data_type'] ?? 'unavailable') === 'actual';
-        $weatherIsSimulated = ($weatherForecast['data_type'] ?? 'unavailable') === 'simulation';
-        $weatherConditionRaw = strtolower((string) ($forecastCurrent['condition'] ?? ''));
-        $weatherIconType = match (true) {
-            str_contains($weatherConditionRaw, 'petir') || str_contains($weatherConditionRaw, 'badai') || str_contains($weatherConditionRaw, 'storm') => 'storm',
-            str_contains($weatherConditionRaw, 'hujan') || str_contains($weatherConditionRaw, 'gerimis') || str_contains($weatherConditionRaw, 'rain') => 'rain',
-            str_contains($weatherConditionRaw, 'cerah') && ! str_contains($weatherConditionRaw, 'berawan') => 'clear',
-            default => 'partly-cloudy',
+    @endphp
+
+    @php
+        $soilPct = isset($region['soil']) && is_numeric($region['soil'])
+            ? max(0, min(100, (int) round($region['soil'])))
+            : null;
+        $soilCircumference = 251.33;
+        $soilDashOffset = $soilPct !== null
+            ? round($soilCircumference * (1 - ($soilPct / 100)), 2)
+            : $soilCircumference;
+        $soilCategory = match (true) {
+            $soilPct === null => 'Belum tersedia',
+            $soilPct >= 75 => 'Sangat lembap',
+            $soilPct >= 55 => 'Lembap',
+            $soilPct >= 30 => 'Normal',
+            default => 'Kering',
         };
-        $weatherUpdatedLabel = 'waktu tidak tersedia';
-        if (! empty($weatherForecast['updated_at'])) {
-            try {
-                $updatedCarbon = \Illuminate\Support\Carbon::parse($weatherForecast['updated_at'])->setTimezone('Asia/Jakarta');
-                $idMonths = [
-                    1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
-                    5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
-                    9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
-                ];
-                $weatherUpdatedLabel = $updatedCarbon->day
-                    . ' ' . ($idMonths[$updatedCarbon->month] ?? $updatedCarbon->format('M'))
-                    . ' ' . $updatedCarbon->year
-                    . ' · ' . $updatedCarbon->format('H:i') . ' WIB';
-            } catch (\Throwable) {
-                $weatherUpdatedLabel = (string) $weatherForecast['updated_at'];
-            }
+        $affectedProvincesCount = $demoStatistics['provinces'] ?? null;
+        $affectedDistrictsCount = $demoStatistics['districts'] ?? null;
+        $affectedCitiesCount = isset($training)
+            ? ((int) ($demoStatistics['events'] ?? 0) > 0 ? 1 : 0)
+            : null;
+        $showCoverage = isset($training)
+            && ($demoStatistics['province'] ?? null) === 'Sumatera Barat'
+            && $affectedProvincesCount === 1
+            && $affectedCitiesCount > 0;
+        $affectedCityName = null;
+        if (isset($training) && preg_match('/(?:Kota|Kabupaten)\s+[^·]+/i', (string) ($demoStatistics['source'] ?? ''), $cityMatch)) {
+            $affectedCityName = trim($cityMatch[0]);
         }
     @endphp
 
-    <section class="dash-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="dashboard-title">
+    <section class="dash-overview" data-reveal data-reveal-delay="0" aria-labelledby="dashboard-title">
         <div class="dash-overview-copy">
             <span class="dash-overview-eyebrow">
                 <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
                 Kesiapsiagaan Bencana · Sumatera Barat
             </span>
             <h1 id="dashboard-title">Siap menghadapi banjir dan longsor</h1>
+            <p class="dash-overview-intro">Pantau kondisi cuaca, peringatan dini, dan titik evakuasi terverifikasi untuk keselamatan bersama.</p>
         </div>
         <div class="dash-overview-actions">
             <a class="sn-button sn-button--primary" href="{{ route('maps') }}">
@@ -60,78 +60,9 @@
 
     <div class="dashboard-columns">
         <section class="dashboard-primary" aria-label="Informasi utama kesiapsiagaan">
-            <article class="dash-weather bento-card" data-reveal data-reveal-delay="45" aria-labelledby="weather-title">
-                <span class="dash-weather-mark dash-icon-well dash-icon-well--weather dash-icon-well--{{ $weatherIconType }}" aria-hidden="true">
-                    @if ($weatherIconType === 'storm')
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                            <path d="M17.5 16H7a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 7.2 3.5 3.5 0 0 1 17.5 16Z" fill="currentColor" fill-opacity="0.16"/>
-                            <path d="m13 12-2.25 4h2.5L11 21"/>
-                        </svg>
-                    @elseif ($weatherIconType === 'rain')
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                            <path d="M17.5 15H7a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 6.2 3.5 3.5 0 0 1 17.5 15Z" fill="currentColor" fill-opacity="0.16"/>
-                            <path d="M8.5 18.25 7.5 20.5M12.5 18.25 11.5 20.5M16.5 18.25 15.5 20.5"/>
-                        </svg>
-                    @elseif ($weatherIconType === 'clear')
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                            <circle cx="12" cy="12" r="4.25" fill="currentColor" fill-opacity="0.20"/>
-                            <path d="M12 2.75v2M12 19.25v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.75 12h2M19.25 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                        </svg>
-                    @else
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                            <path d="M12.5 5.25V3.5M17.3 7.2l1.25-1.25M19.5 12h1.75M7.7 7.2 6.45 5.95" class="sn-weather-sun-ray"/>
-                            <path d="M15.85 11.2a3.75 3.75 0 0 0-6.25-2.6" class="sn-weather-sun-arc"/>
-                            <path d="M16.75 19H7.25a3.75 3.75 0 0 1-.4-7.48 4.75 4.75 0 0 1 9.18-1.15A3.25 3.25 0 0 1 16.75 19Z" fill="currentColor" fill-opacity="0.16"/>
-                        </svg>
-                    @endif
-                </span>
-                <div class="dash-weather-main">
-                    <h2 id="weather-title">Kondisi Cuaca</h2>
-                    <p class="dash-location">{{ $weatherForecast['location'] ?? 'Wilayah belum tersedia' }}</p>
-                    @if (is_array($forecastCurrent) && is_numeric($forecastCurrent['temperature'] ?? null))
-                        <div class="dash-weather-headline">
-                            <p class="dash-temperature"><span data-countup data-countup-target="{{ (int) round($forecastCurrent['temperature']) }}" data-countup-format="plain">{{ number_format($forecastCurrent['temperature'], 0) }}</span><span>°C</span></p>
-                            <p class="dash-condition">{{ $forecastCurrent['condition'] ?: 'Kondisi belum tersedia' }}</p>
-                        </div>
-                    @else
-                        <p class="dash-condition dash-unavailable">Prakiraan belum tersedia</p>
-                    @endif
-                </div>
-                <dl class="dash-weather-details">
-                    @if (($weatherIsActual || $scenarioWeather) && is_array($forecastCurrent))
-                        @if ($scenarioWeather)
-                            <div><dt>Peluang hujan</dt><dd>{{ $forecastCurrent['rain_probability_pct'] }}%</dd></div>
-                        @elseif (is_numeric($forecastCurrent['rain_mm'] ?? null))
-                            <div><dt>Curah hujan</dt><dd>{{ number_format($forecastCurrent['rain_mm'], 1) }} mm</dd></div>
-                        @endif
-                        @if (is_numeric($forecastCurrent['humidity'] ?? null))
-                            <div><dt>Kelembapan udara</dt><dd>{{ $forecastCurrent['humidity'] }}%</dd></div>
-                        @endif
-                        @if (is_numeric($forecastCurrent['wind_kmh'] ?? null))
-                            <div><dt>Kecepatan angin</dt><dd>{{ number_format($forecastCurrent['wind_kmh'], 0) }} km/jam</dd></div>
-                        @endif
-                    @elseif ($weatherIsSimulated)
-                        <div><dt>Peluang hujan</dt><dd>{{ $demoWeather['rain_chance'] ?? '—' }}%</dd></div>
-                        <div><dt>Kecepatan angin</dt><dd>{{ $demoWeather['wind_kmh'] ?? '—' }} km/jam</dd></div>
-                        <div><dt>Sumber</dt><dd>Data contoh</dd></div>
-                    @else
-                        <div><dt>Data cuaca</dt><dd>Belum tersedia</dd></div>
-                    @endif
-                </dl>
-                <p class="dash-weather-note">
-                    @if ($scenarioWeather)
-                        {{ $training['source'] }} · {{ $weatherUpdatedLabel }} · <a href="https://www.bmkg.go.id/cuaca" target="_blank" rel="noopener noreferrer">Lihat prakiraan resmi BMKG ↗</a>
-                    @elseif ($weatherIsActual)
-                        Prakiraan BMKG untuk wilayah administrasi. Pembaruan sumber: {{ $weatherUpdatedLabel }}.
-                    @elseif ($weatherIsSimulated)
-                        Lihat prakiraan terkini di BMKG.
-                    @else
-                        {{ $weatherForecast['message'] ?? 'Sumber prakiraan belum tersedia.' }}
-                    @endif
-                </p>
-            </article>
+            @include('partials.regional-weather')
 
-            <article class="dash-alert bento-card" data-reveal data-reveal-delay="90" aria-labelledby="alert-title">
+            <article class="dash-alert bento-card" aria-labelledby="alert-title">
                 <span class="dash-alert-mark dash-icon-well dash-icon-well--warning" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
                         <path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z" fill="currentColor" fill-opacity="0.16"/>
@@ -147,7 +78,7 @@
                 <a class="dash-source-link" href="https://www.bmkg.go.id/alerts/nowcast/id" target="_blank" rel="noopener noreferrer">Periksa BMKG <span aria-hidden="true">↗</span></a>
             </article>
 
-            <div class="dash-mid-pair" aria-label="Pemantauan tanah dan statistik kejadian">
+            <div class="dash-mid-pair" aria-label="Pemantauan tanah dan statistik kejadian bencana">
                 <article class="dash-soil bento-card" data-reveal data-reveal-delay="135" aria-labelledby="soil-title">
                     <div class="dash-soil-head">
                         <span class="dash-soil-mark dash-icon-well dash-icon-well--emerald" aria-hidden="true">
@@ -159,31 +90,73 @@
                         </span>
                         <div class="dash-soil-copy">
                             <h2 id="soil-title">Kelembapan Tanah</h2>
-                            <p class="dash-soil-value">{{ isset($region['soil']) ? $region['soil'].'%' : 'Belum tersedia' }}</p>
+                            <span class="dash-soil-sub">{{ $soilCategory }}</span>
                         </div>
                     </div>
+
+                    <div class="dash-soil-body">
+                        <div class="dash-soil-ring" role="img" aria-label="{{ $soilPct !== null ? 'Kelembapan tanah '.$soilPct.' persen ('.$soilCategory.')' : 'Data kelembapan tanah belum tersedia' }}">
+                            <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                                <circle class="dash-soil-ring-track" cx="50" cy="50" r="40" fill="none" stroke-width="8"/>
+                                @if ($soilPct !== null)
+                                    <circle
+                                        class="dash-soil-ring-progress"
+                                        @if(isset($training)) data-scenario-ring @endif
+                                        cx="50"
+                                        cy="50"
+                                        r="40"
+                                        fill="none"
+                                        stroke-width="8"
+                                        stroke-linecap="round"
+                                        stroke-dasharray="{{ $soilCircumference }}"
+                                        stroke-dashoffset="{{ $soilDashOffset }}"
+                                        transform="rotate(-90 50 50)"
+                                    />
+                                @else
+                                    <circle
+                                        class="dash-soil-ring-empty"
+                                        cx="50"
+                                        cy="50"
+                                        r="40"
+                                        fill="none"
+                                        stroke-width="8"
+                                        stroke-dasharray="6 6"
+                                    />
+                                @endif
+                            </svg>
+                            <span class="dash-soil-ring-value">{{ $soilPct !== null ? $soilPct.'%' : '—' }}</span>
+                        </div>
+                        <div class="dash-soil-meta">
+                            @if ($region)
+                                <p class="dash-soil-site">{{ $region['site'] }}</p>
+                                <p class="dash-soil-desc">Muka air {{ isset($region['water']) ? $region['water'].' cm' : 'belum tersedia' }}</p>
+                            @else
+                                <p class="dash-soil-site">Belum tersedia</p>
+                                <p class="dash-soil-desc">Belum ada sensor tanah terverifikasi untuk wilayah ini.</p>
+                            @endif
+                        </div>
+                    </div>
+
                     @if ($region)
-                        <p class="dash-soil-desc">{{ $region['site'] }} · Muka air {{ isset($region['water']) ? $region['water'].' cm' : 'belum tersedia' }}</p>
                         <span class="dash-status-label">{{ $training['source'] }} · {{ \Carbon\Carbon::parse($region['updated_at'])->format('H:i') }} WIB</span>
                     @else
-                    <p class="dash-soil-desc">SiagaNow belum memiliki sensor tanah terverifikasi untuk wilayah ini.</p>
-                    <span class="dash-status-label">Data belum tersedia</span>
+                        <span class="dash-status-label">Data belum tersedia</span>
                     @endif
                 </article>
 
-                <article class="dash-sim-stats bento-card" data-reveal data-reveal-delay="170" aria-labelledby="sim-stats-title">
+                <article class="dash-sim-stats dash-unified-stats bento-card" data-reveal data-reveal-delay="170" aria-labelledby="sim-stats-title">
                     <div class="dash-sim-stats-head">
                         <span class="dash-stat-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></svg></span>
                         <div class="dash-sim-stats-copy">
-                            <h2 id="sim-stats-title">Statistik kejadian</h2>
-                            <span class="dash-status-label">{{ isset($training) ? $demoStatistics['period_days'].' hari' : ($demoMode ? 'Data simulasi' : 'Belum tersedia') }}</span>
+                            <h2 id="sim-stats-title">Statistik Kejadian &amp; Bencana</h2>
+                            <span class="dash-status-label">{{ isset($training) ? $demoStatistics['period_days'].' hari terakhir' : ($demoMode ? 'Data simulasi' : 'Belum tersedia') }}</span>
                         </div>
                     </div>
                     <div class="dash-sim-metrics">
                         <div class="dash-sim-metric">
                             <p class="dash-stat-value">
-                                @if ($demoMode)
-                                    <span data-countup data-countup-target="{{ (int) ($demoStatistics['events'] ?? 0) }}" data-countup-format="id">{{ number_format($demoStatistics['events'] ?? 0, 0, ',', '.') }}</span>
+                                @if ($demoMode && is_numeric($demoStatistics['events'] ?? null))
+                                    <span data-countup data-countup-target="{{ (int) $demoStatistics['events'] }}" data-countup-format="id">{{ number_format($demoStatistics['events'] ?? 0, 0, ',', '.') }}</span>
                                 @else
                                     —
                                 @endif
@@ -192,8 +165,8 @@
                         </div>
                         <div class="dash-sim-metric">
                             <p class="dash-stat-value">
-                                @if ($demoMode)
-                                    <span data-countup data-countup-target="{{ (int) ($demoStatistics['affected_people'] ?? 0) }}" data-countup-format="id">{{ number_format($demoStatistics['affected_people'] ?? 0, 0, ',', '.') }}</span>
+                                @if ($demoMode && is_numeric($demoStatistics['affected_people'] ?? null))
+                                    <span data-countup data-countup-target="{{ (int) $demoStatistics['affected_people'] }}" data-countup-format="id">{{ number_format($demoStatistics['affected_people'] ?? 0, 0, ',', '.') }}</span>
                                 @else
                                     —
                                 @endif
@@ -201,32 +174,68 @@
                             <span class="dash-sim-metric-label">Terdampak</span>
                         </div>
                     </div>
-                    <p class="dash-stat-note">{{ isset($training) ? $training['source'].' · '.$demoStatistics['note'] : ($demoMode ? 'Jumlah terdampak merupakan contoh perhitungan.' : 'Rekap kejadian dan korban belum tersedia.') }}</p>
+                    <div class="dash-unified-breakdown">
+                        @isset($training)
+                            <div class="dash-breakdown-chips" aria-label="Rincian bencana alam">
+                                <span><strong>{{ $demoStatistics['by_type']['Banjir'] }}</strong> Banjir</span>
+                                <span><strong>{{ $demoStatistics['by_type']['Longsor'] }}</strong> Longsor</span>
+                                <span><strong>{{ $demoStatistics['districts'] }}</strong> Kecamatan</span>
+                            </div>
+                            <div class="dash-unified-footer">
+                                <p class="dash-stat-note">{{ $training['source'] }}</p>
+                                <a class="dash-unified-link" href="{{ route('statistik-kejadian') }}">Lihat kejadian</a>
+                            </div>
+                        @else
+                            <div class="dash-unified-footer">
+                                <p class="dash-stat-note">{{ $demoMode ? 'Contoh perhitungan · rincian terverifikasi belum tersedia.' : 'Rincian kejadian terverifikasi belum tersedia.' }}</p>
+                                <a class="dash-unified-link" href="https://data.bnpb.go.id/dataset/data-bencana-indonesia" target="_blank" rel="noopener noreferrer">Sumber BNPB <span aria-hidden="true">↗</span></a>
+                            </div>
+                        @endisset
+                    </div>
                 </article>
             </div>
 
-            <article class="dash-disaster-stats bento-card" data-reveal data-reveal-delay="210" aria-labelledby="disaster-stats-title">
-                <span class="dash-stats-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.5 20.5h17"/><path d="M7 16.5v-4.5"/><path d="M12 16.5V6.5"/><path d="M17 16.5v-7.5"/></svg></span>
-                <div>
-                    <h2 id="disaster-stats-title">Statistik Bencana Alam</h2>
-                    @isset($training)
-                    <p>{{ $demoStatistics['by_type']['Banjir'] }} banjir · {{ $demoStatistics['by_type']['Longsor'] }} longsor · {{ $demoStatistics['districts'] }} kecamatan</p>
-                </div>
-                <a href="{{ route('statistik-kejadian') }}">Lihat kejadian</a>
-                    @else
-                    <p>Rincian kejadian terverifikasi belum tersedia.</p>
-                </div>
-                <a href="https://data.bnpb.go.id/dataset/data-bencana-indonesia" target="_blank" rel="noopener noreferrer">Lihat sumber BNPB <span aria-hidden="true">↗</span></a>
-                    @endisset
-            </article>
-
-            <article class="dash-bottom-provinces dash-provinces-left bento-card" data-reveal data-reveal-delay="250" aria-labelledby="provinces-title">
-                <div>
+            <article class="dash-bottom-provinces dash-provinces-left bento-card" data-reveal data-reveal-delay="220" aria-labelledby="provinces-title">
+                <div class="dash-provinces-copy">
+                    <span class="dash-provinces-eyebrow">Cakupan Wilayah Terdampak</span>
                     <h2 id="provinces-title">Jumlah Provinsi Terdampak</h2>
-                    <p>{{ $demoStatistics['provinces'] ?? 'Belum tersedia' }}</p>
-                    <small>{{ $demoStatistics['province'] ?? 'Belum ada rekap provinsi terverifikasi.' }}</small>
+                    <dl class="dash-region-grid">
+                        <div class="dash-region-item">
+                            <dd class="dash-provinces-metric">{{ $affectedProvincesCount !== null ? $affectedProvincesCount : '—' }}</dd>
+                            <dt>Provinsi terdampak</dt>
+                        </div>
+                        <div class="dash-region-item">
+                            <dd class="dash-provinces-metric">{{ $affectedCitiesCount !== null ? $affectedCitiesCount : '—' }}</dd>
+                            <dt>Kabupaten/kota terdampak</dt>
+                        </div>
+                        <div class="dash-region-item">
+                            <dd class="dash-provinces-metric">{{ $affectedDistrictsCount !== null ? $affectedDistrictsCount : '—' }}</dd>
+                            <dt>Kecamatan terdampak</dt>
+                        </div>
+                    </dl>
+                    <small>{{ ! empty($demoStatistics['province']) ? ($affectedCityName ? $demoStatistics['province'].' · '.$affectedCityName : $demoStatistics['province']) : 'Belum ada rekap wilayah terverifikasi.' }}</small>
                 </div>
-                <img src="{{ asset('images/dashboard-indonesia-map-soft.png') }}" alt="Peta kepulauan Indonesia">
+                <div class="dash-map-stage">
+                    <img src="{{ asset('images/dashboard-indonesia-map-soft.png') }}" width="308" height="138"
+                         decoding="async" alt="Peta kepulauan Indonesia">
+                    @if ($showCoverage)
+                        {{-- Point on the existing illustration, not an administrative boundary. --}}
+                        <button type="button" class="dash-map-highlight" data-coverage
+                                aria-label="Sumatera Barat · rincian skenario" aria-expanded="false"
+                                aria-controls="coverage-details" aria-describedby="coverage-details">
+                            <span class="dash-map-pulse" aria-hidden="true"></span>
+                            <span class="dash-map-dot" aria-hidden="true"></span>
+                            <span class="dash-map-tag">{{ $demoStatistics['province'] }}</span>
+                        </button>
+                        <div class="dash-coverage-details" id="coverage-details" role="tooltip">
+                            <strong>{{ $affectedCityName ?? $demoStatistics['province'] }}</strong>
+                            <span>Skenario · {{ $demoStatistics['period_days'] }} hari</span>
+                            <span>{{ number_format($demoStatistics['events'], 0, ',', '.') }} kejadian · {{ $affectedDistrictsCount ?? '—' }} kecamatan</span>
+                            <span>{{ number_format($demoStatistics['affected_people'], 0, ',', '.') }} terdampak*</span>
+                            <small>*Dihitung per kejadian</small>
+                        </div>
+                    @endif
+                </div>
             </article>
         </section>
 
@@ -249,8 +258,8 @@
                         @if ($story)
                             <p aria-live="polite"><strong id="story-title">{{ $story['title'] }}</strong> <span id="story-summary">{{ $story['summary'] }}</span></p>
                             <div class="dash-news-links">
-                                <a id="story-link" href="{{ route('news.show', $story['slug']) }}">Baca cerita</a>
-                                <a id="story-next" href="{{ route('news.show', $stories[1]['slug'] ?? $story['slug']) }}">Selanjutnya ›</a>
+                                <a id="story-link" class="dash-news-link-primary" href="{{ route('news.show', $story['slug']) }}">Baca cerita <span aria-hidden="true">→</span></a>
+                                <a id="story-next" class="dash-news-link-next" href="{{ route('news.show', $stories[1]['slug'] ?? $story['slug']) }}">Cerita berikutnya <span aria-hidden="true">›</span></a>
                             </div>
                             <script>
                                 (() => {
@@ -261,7 +270,11 @@
                                         index = (index + 1) % stories.length;
                                         const story = stories[index];
                                         document.getElementById('story-title').textContent = story.title;
-                                        document.getElementById('story-summary').textContent = story.summary;
+                                        const summary = document.getElementById('story-summary');
+                                        summary.textContent = story.summary;
+                                        window.snMotion?.play(summary.parentElement, [
+                                            {opacity: .68, translate: '0 5px'}, {opacity: 1, translate: 'none'}
+                                        ]);
                                         document.getElementById('story-link').href = story.url;
                                     });
                                 })();
@@ -321,14 +334,22 @@
         </aside>
     </div>
 
-
     <section class="dashboard-bottom dashboard-bottom--cta" aria-label="Aksi pelaporan bencana">
-        <article class="dash-bottom-cta bento-card" data-reveal data-reveal-delay="280">
+        <article class="dash-bottom-cta bento-card" data-reveal data-reveal-delay="260">
             <div class="dash-bottom-cta-left">
-                <span class="dash-report-mark dash-icon-well dash-icon-well--emerald" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5L14 3.5Z" fill="currentColor" fill-opacity="0.16"/><path d="M14 3.5v5h5"/><path d="M12 11.5v5"/><path d="M9.5 14h5"/></svg>
-                </span>
+                <div class="dash-cta-illustration" aria-hidden="true">
+                    <svg viewBox="0 0 84 72" fill="none" focusable="false">
+                        <rect x="6" y="10" width="54" height="54" rx="14" fill="currentColor" fill-opacity="0.11"/>
+                        <rect x="18" y="18" width="32" height="38" rx="6" fill="currentColor" fill-opacity="0.16"/>
+                        <path d="M25 28h18M25 35h14M25 42h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="58" cy="24" r="14" fill="currentColor" fill-opacity="0.22"/>
+                        <path d="M58 17.5a5.2 5.2 0 0 0-5.2 5.2c0 3.7 5.2 8.8 5.2 8.8s5.2-5.1 5.2-8.8a5.2 5.2 0 0 0-5.2-5.2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <circle cx="58" cy="22.7" r="1.7" fill="currentColor"/>
+                        <path d="M12 58c8-3.5 16 3.5 24 0s16 3.5 24 0" stroke="currentColor" stroke-opacity="0.34" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
                 <div class="dash-bottom-cta-copy">
+                    <span class="dash-cta-eyebrow">Partisipasi Warga</span>
                     <h2>Buat Laporan Bencana</h2>
                     <p>Laporkan kejadian banjir atau tanah longsor di sekitar Anda untuk membantu proses verifikasi petugas.</p>
                 </div>

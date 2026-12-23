@@ -356,8 +356,8 @@ class VerificationRevisionTest extends TestCase
                 'source' => 'Sumber sintetis', 'source_url' => $url,
             ]],
             'shelters' => [Shelter::class, [
-                'name' => 'Shelter sintetis', 'address' => 'Alamat sintetis', 'latitude' => '1.1000000',
-                'longitude' => '2.2000000', 'capacity' => 10, 'status' => 'open', 'source' => 'Sumber sintetis', 'source_url' => $url,
+                'name' => 'Gedung A', 'address' => 'Jalan A', 'latitude' => '1.1000000',
+                'longitude' => '2.2000000', 'capacity' => 10, 'status' => 'open', 'source' => 'Sumber pertama', 'source_url' => 'https://example.test/a',
             ]],
             'alerts' => [AdminAlert::class, [
                 'title' => 'Peringatan sintetis', 'hazard_type' => 'Banjir', 'risk_level' => 'waspada',

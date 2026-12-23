@@ -102,6 +102,7 @@ final class ResidentTraining
                 'id' => $place['id'], 'name' => $place['name'], 'district' => $place['district'],
                 'address' => $data['city'].', '.$data['province'],
                 'capacity' => $place['capacity'], 'occupied' => $place['occupied'], 'available' => $free,
+                'remaining' => $free, 'can_navigate' => false, 'is_simulation' => true, 'verified_at' => null,
                 'preview' => $place['preview'],
                 'status' => $place['status'], 'facilities' => $place['facilities'],
                 'is_simulated' => true, 'simulation' => true, 'updated_at' => $place['updated_at'],

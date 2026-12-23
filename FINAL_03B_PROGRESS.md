@@ -1,0 +1,47 @@
+# FINAL-03B · Penyelesaian fitur produk · 18 Desember 2026
+
+## Awal · PARTIAL
+
+Dua repo main, 68 entri Git web dan 49 mobile sudah ada. Memeriksa AGENTS, konteks, checklist, catatan implementasi, FINAL-03 dan acuan desain serta gerak. Dasar 79 COMPLETE, 9 PARTIAL, 19 BLOCKED, 2 WAITING_DEPENDENCY, 0 NO_EVIDENCE. Tidak mengubah .env atau mengakses database aktif.
+
+Lingkup berkas yang ditelusuri adalah routes/api.php dan web.php, app/Http/Controllers/{Api,Admin}, NotificationCenterController, models, migration, views profil, maps, admin/shelters dan notifications. Android melalui lib/main.dart, screens/notification_center_page.dart, model shelter, widget keluarga dan layar profil. Satu penulis per bagian. Rencana validasi mencakup kontrak antar-aplikasi, keamanan akses, migrasi maju dan balik, emulator serta browser dengan server loopback dan akun buatan. Tidak ada perubahan sistem desain atau animasi.
+
+Langkah berikutnya menyelesaikan kontrak privat notifikasi dan integrasi klien, lalu memeriksa profil, keluarga, shelter dan cache. Bila dilanjutkan, baca bagian terakhir, inspeksi perubahan yang ada dan jangan mengulang pekerjaan selesai. Lokasi bukti di folder final03b sebelah final03.
+
+## Darurat · emulator-5554 · terverifikasi
+
+Sebelum pemasangan, crop nav-before.jpg dari aplikasi aktif menampilkan ikon biasa. SHA-256 f1416c7e… berbeda dari artefak FINAL-03 ff52af0a…. lib/main.dart memakai _AppNavigationBar, sebelumnya bergantung pada kesamaan ikon dan naik 7 dp. Indeks 2 sekarang eksplisit, lib/screens/emergency_action.dart menampilkan lingkaran 56 dp #DC2626, naik 14 dp, cincin tema, tekan 0,94 selama 150 ms, denyut ringan 860 ms tiap 3 detik di RepaintBoundary. Timer berhenti saat tidak aktif, tertutup, ditekan atau pengurangan gerak aktif. Empat tab lain tetap Expanded, SafeArea dan target tekan asli. flutter test --no-pub test/feature_lifecycle_layout_test.dart -r expanded awal exit 1 (27 lulus, 2 posisi 13,36 dp); setelah rata atas 29/29 lulus. Build utama debug, adb install -r dan hash bb31906deebbeac05f50b151bea19ea273bcf0e595b3f0aa36feee46d992d5ea cocok. Verifikasi visual di /review/motion memakai data tiruan dalam aplikasi utama pada Beranda, Peta, Darurat terang/gelap serta Keluarga dan Menu. Sentuhan bagian atas membuka Kontak Darurat tanpa menelepon. Ulangi dengan build akhir.
+
+## Profil, keluarga, shelter dan pusat notifikasi web · implementasi
+
+Controller profil, pengelolaan grup, shelter, formulir dan peta web serta editor Android tersedia untuk validasi integrasi. Tidak ditemukan halaman keluarga web. Tambahan ReportInbox, endpoint detail milik sendiri, kategori laporan, tanda baca CSRF, hitungan gabungan dan pagination web. Migrasi 2026_12_18_000001_add_product_fields.php di SQLite sekali pakai berhasil naik, turun satu langkah, naik kembali dengan baris sintetis tetap ada. Vite berhasil, 59/59 JS lulus. Lanjutkan notifikasi Android, cache publik, integrasi lintas klien dan pembersihan. ID lingkungan uji 1aff8b08bf, localhost 58543. Jangan gunakan basis data aktif.
+
+## HTTP privat, profil dan grup · bukti awal
+
+280 pengujian Laravel / 2.891 asersi lulus (272 sebelumnya + ProductCompletionTest dan ReportInboxTest). Android terisolasi pada ID utama menggunakan penyimpanan tiruan dan port sementara. HTTP 201 multipart diputus setelah penyimpanan. Proses baru login lagi, kunci yang sama dari harness menghasilkan 200 replay, dua laporan berbeda tetap dua. Chrome petugas menyelesaikan dua peninjauan hingga verified dan rejected. Empat pemberitahuan terlihat dari emulator. Avatar multipart emulator muncul di profil Chrome, diganti via web dan nama serta versi diterima lagi lewat /user. Asersi pertama terlalu dini sebelum POST web, pemeriksaan ulang sesudah redirect sukses. Dua anggota bergabung dan menyetujui kontak, status safe/unsafe/unknown terpisah, perubahan titik manual terlihat pada anggota. Konfirmasi pengalihan, keluar dan pembacaan di UI masih berjalan.
+
+## Luring · implementasi
+
+Android lib/services/public_history.dart hanya menyimpan ringkasan cuaca aktual 24 jam dan lokasi publik terverifikasi 7 hari per asal API tanpa posisi pemakai. Data lama tidak mengaktifkan rute, okupansi dan peringatan lama tidak dipertahankan. Pemulihan token memakai jeda 2/4/8/16 detik. Lanjutkan uji lintas klien, akses luring web, regresi, hapus harness milik fase ini dan pasang kembali build utama.
+
+## Validasi antarklien dan perbaikan regresi
+
+Chrome memeriksa profil, penggantian dan penghapusan lintas klien, keluar dan login ulang, inisial UW, penolakan lintas akun, paginasi serta sesi ditangguhkan. Android menolak token kedaluwarsa dan akun ditangguhkan (401), pemilik tak boleh keluar (409), shelter tutup ditolak (422), alih pemilik berhasil, hak lama dicabut, keluar terkonfirmasi dan kontak sesudah keluar 404. Detail laporan #2 dibuka di kedua UI, pembacaan berurutan 4 → 3 → 2. Perbedaan 7 jam diperbaiki dengan ISO UTC di ReportNotificationController. Jumlah awal tersedia melalui /user. Peta web memerlukan URL sumber yang valid dan pencarian eksplisit, pengujian ulang ruang tutup 80/27/53 berhasil di Chrome dan HTTP Android. Arsip panduan web teruji saat Chrome offline terang dan gelap, profil tidak dapat dimuat, daring kembali normal.
+
+Regresi pertama 372 lulus, 12 gagal. Pembacaan riwayat tidak lagi menunda layar, penghitung contoh tetap terpisah, jadwal retry yang semula hendak diganti dikembalikan ke kontrak 2/5/15/30 detik. 39 uji terarah lulus. Analisis ulang bersih setelah memperbaiki TickerMode dan kurawal. Infrastruktur sementara dihentikan, direktori perangkat kosong dihapus, reverse 58543 dilepas, entrypoint dibuang, 219 entri termasuk SQLite diperiksa dan dibersihkan. Lanjutkan hasil suite akhir dan bangun serta pasang kembali lib/main.dart di emulator-5554. Jangan luncurkan ke database aktif.
+
+## Hasil akhir · 18 Desember 2026
+
+**COMPLETE untuk tombol Darurat pada emulator dan fitur yang teruji di lingkungan terisolasi. PARTIAL untuk validasi menyeluruh dan kesiapan rilis.** Catatan paling akhir ini menggantikan rencana sementara di atas. Setelah penambahan hitungan pada GET /api/user, cache privat web dan timestamp UTC, pengujian akhir mencatat 280 tes Laravel / 2.893 asersi, 59 JavaScript, Vite sukses, Flutter tanpa masalah analisis dan 384 tes lulus. Dua repo tetap main. Tidak ada commit, push, deploy, perubahan .env, akses database aktif, penghapusan data aplikasi atau pemasangan paket kedua.
+
+Build debug lib/main.dart dengan SIAGANOW_API_URL=http://10.0.2.2:8000/api dipasang in-place lewat adb -s emulator-5554 install -r. SHA-256 lokal dan base.apk b1b87a48dadba4a9a06f8ec2a4b25e07ed50b004b650a24cda1d8ff967ab5d98. Kernel memuat URL utama, emergency-circle, _EmergencyPulse, profile/avatar, meeting-point, report-notifications dan PublicHistory. Port dan penanda harness tidak ditemukan. Satu paket SiagaNow com.example.siaga_now_mobile. Rekaman 16,16 detik dan delapan screenshot terakhir menunjukkan lingkaran, label dan pilihan tab. Cold start /review/offline membuka Beranda dengan sesi tertunda. Rute debug itu menyimulasikan verifikasi akun gagal sementara. Proses tinjauan dihentikan agar peluncuran berikutnya memakai konfigurasi utama. Tidak menjalankan aplikasi biasa ke server aktif. Peta saat jaringan luar diblokir menampilkan pemberitahuan sebagian tile gagal. Server utama 8000 PID 13408, reverse kosong, skala 1×. Peringatan migrasi plugin Kotlin pada build tidak menghambat instalasi.
+
+### Lingkup perubahan
+
+- Laravel melalui routes/api.php dan web.php, AuthController API, ProfileController, FamilyGroupController, MapsController, Admin/ShelterController, NotificationCenterController, ReportNotificationController, DisasterReportController, EnsureCurrentWebSession, User, FamilyGroup, Shelter, FamilyParticipants, ReportInbox, ResidentTraining dan VerificationRevision. Empat kolom baru pada migrasi 2026_12_18_000001_add_product_fields.php. Template profil, avatar dan navbar, admin shelter, maps, notifikasi serta status laporan, CSS, JS, service worker dan tiga berkas tes.
+- Android melalui lib/main.dart, models/shelter_record.dart, screens/emergency_action.dart, evacuation_screens.dart, family_management.dart, notification_center_page.dart, profile_edit.dart, report_inbox.dart, services/public_history.dart, widgets/family_sheets.dart dan tiga berkas tes. Lihat changed-files.csv dalam ZIP untuk path dan hash setiap berkas yang berubah pada fase ini.
+- Endpoint, prosedur migrasi, hasil dan batas ada pada FINAL_03B_API_CHANGES.md, FINAL_03B_DATABASE_CHANGES.md, FINAL_03B_TEST_RESULTS.md dan FINAL_03B_REMAINING_BLOCKERS.md. Rekonsiliasi AUD-109 tetap 79 COMPLETE, 9 PARTIAL, 19 BLOCKED, 2 WAITING_DEPENDENCY, 0 NO_EVIDENCE. Tidak mengubah status historis. Bukti terkurasi di C:/Users/Atthahira/.codex/visualizations/2026/12/16/01a27e92-fb35-79b2-8b91-f40db2887580/final03b/SIAGANOW_FINAL_03B_FEATURE_COMPLETION.zip.
+
+### Langkah berikutnya dan prompt lanjutan
+
+Lanjutkan SiagaNow ke FINAL-04. Baca AGENTS di kedua repo, FINAL_03B_PROGRESS.md, FINAL_03B_REMAINING_BLOCKERS.md, FINAL_04_READINESS.md dan FINAL_04_PHYSICAL_DEVICE_CHECKLIST.md. Periksa Git dan perangkat, gunakan staging terisolasi yang sudah diotorisasi untuk uji MySQL paralel dan uji pemulihan perangkat fisik dengan secure storage asli. Ukur raster sebelum mengusulkan perubahan gerak. Pertahankan perubahan lokal, data dan instalasi utama. Jangan menggunakan database aktif, mengulang fase yang sudah tuntas atau mengklaim siap produksi tanpa bukti.

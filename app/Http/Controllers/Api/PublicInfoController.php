@@ -14,7 +14,7 @@ class PublicInfoController extends Controller
     public function home(BmkgForecastService $forecastService): JsonResponse
     {
         $demoMode = (bool) config('siaganow.demo_mode');
-        $forecast = $forecastService->getForecast();
+        $forecast = request()->boolean('local_weather') ? $forecastService->awaitingRegion() : $forecastService->getForecast();
         $training = app(ResidentTraining::class)->read();
         $statistics = $demoMode
             ? array_merge($training['statistics'] ?? config('siaganow.demo_statistics'), ['data_type' => 'simulation'])

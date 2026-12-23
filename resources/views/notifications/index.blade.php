@@ -29,11 +29,11 @@
 
     @php
         $examples = [];
-        if (! count($events) && ! $cursor && ($currentPage ?? 1) === 1) {
+        if (! $personal && ! count($events) && ! $cursor && ($currentPage ?? 1) === 1) {
             foreach (app(\App\Services\ResidentTraining::class)->read()['notifications'] ?? [] as $notice) {
                 $examples[] = $notice + ['observed_at' => $notice['at'], 'display_source' => $notice['source']];
             }
-            $unreadCount = count(array_filter($examples, fn ($notice) => ! $notice['is_read']));
+
         }
     @endphp
     <main class="sn-subpage sn-notice-page" aria-labelledby="notice-page-title">
@@ -63,8 +63,16 @@
                 <span class="sn-op-chip">{{ count($examples ?: $events) }} notifikasi</span>
             </header>
 
+            <nav class="sn-op-actions flex-wrap" aria-label="Kategori notifikasi">
+                <a class="sn-notice-btn" @if(!$personal) aria-current="page" @endif href="{{ route('notifications.index') }}">Peringatan banjir ({{ $warningsUnread }})</a>
+                <a class="sn-notice-btn" @if($personal) aria-current="page" @endif href="{{ route('notifications.index', ['category' => 'reports']) }}">Laporan saya ({{ $reportsUnread }})</a>
+            </nav>
             <div class="sn-notice-list" aria-label="Daftar notifikasi">
                 @forelse(($examples ?: $events) as $event)
+                    @if($personal)
+                        @include('notifications.report')
+                        @continue
+                    @endif
                     @php
                         $statusLabels = ['normal' => 'NORMAL', 'warning' => 'WASPADA', 'danger' => 'SIAGA', 'unknown' => 'Belum diketahui'];
                         $rawStatus = $event['status'] ?? null;
@@ -120,7 +128,7 @@
                                 <p>Kembali ke halaman pertama untuk melihat riwayat terbaru.</p>
                             @else
                                 <h3>Belum ada notifikasi</h3>
-                                <p>Riwayat peringatan akan muncul di sini saat tersedia.</p>
+                                <p>{{ $personal ? ($paginator ? 'Pembaruan laporan Anda akan muncul di sini.' : 'Pembaruan laporan belum tersedia.') : 'Riwayat peringatan akan muncul di sini saat tersedia.' }}</p>
                             @endif
                         </div>
                     </div>

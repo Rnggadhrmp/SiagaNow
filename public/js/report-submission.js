@@ -74,8 +74,31 @@ export function bindReportSubmission(form, { timeoutMs = 30000 } = {}) {
     let blocked = false;
     let terminal = null;
 
-    function notice(text, kind, showHistory = false) {
+    let invalidField;
+    function clearInvalidField() {
+        if (!invalidField) return;
+        invalidField.removeAttribute('aria-invalid');
+        invalidField.removeAttribute('aria-errormessage');
+        invalidField = null;
+    }
+
+    function validationTarget(key) {
+        const field = key?.split('.')[0];
+        if (field === 'latitude' || field === 'longitude') return document.getElementById('report-map');
+        if (field === 'event_type') return form.querySelector('#event-type-options button[aria-pressed=true]');
+        if (field === 'damage_level') return form.querySelector('#damage-options button[aria-pressed=true]');
+        return Array.from(form.elements).find(el => el.type !== 'hidden' &&
+            el.name && el.name === (field === 'evidence' ? 'evidence[]' : field));
+    }
+
+    function notice(text, kind, showHistory = false, field = null) {
+        clearInvalidField();
         message.textContent = text;
+        message.dataset.feedback = kind;
+        if (kind === 'success') {
+            const check = document.getElementById('report-confirmation-icon');
+            if (check) message.prepend(check.content.cloneNode(true));
+        }
         message.classList.remove('hidden', 'border-red-200', 'bg-red-50', 'text-red-800',
             'border-emerald-200', 'bg-emerald-50', 'text-emerald-900', 'border-amber-200', 'bg-amber-50', 'text-amber-900');
         message.classList.add(...(kind === 'error'
@@ -84,10 +107,20 @@ export function bindReportSubmission(form, { timeoutMs = 30000 } = {}) {
                 ? ['border-emerald-200', 'bg-emerald-50', 'text-emerald-900']
                 : ['border-amber-200', 'bg-amber-50', 'text-amber-900']));
         history.hidden = !showHistory;
-        message.scrollIntoView({ block: 'nearest' });
+        if (kind === 'error') window.snMotion?.play(message, [{ opacity: .72 }, { opacity: 1 }]);
+        if (field) {
+            invalidField = field;
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-errormessage', message.id);
+            field.focus({ preventScroll: true });
+            field.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else {
+            message.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     function updateControls() {
+        submit.setAttribute('aria-busy', String(busy));
         submit.disabled = busy || blocked || terminal !== null || !storageReady || (key !== null && !validKey(key));
         submit.textContent = busy ? 'Mengirim…'
             : terminal === 'confirmed' ? 'Laporan tersimpan'
@@ -155,6 +188,7 @@ export function bindReportSubmission(form, { timeoutMs = 30000 } = {}) {
         }
         key = null;
         terminal = null;
+        clearInvalidField();
         message.classList.add('hidden');
         history.hidden = true;
         updateControls();
@@ -163,12 +197,13 @@ export function bindReportSubmission(form, { timeoutMs = 30000 } = {}) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (submit.disabled || !unchangedDocument()) return;
+        clearInvalidField();
         if (!form.reportValidity()) {
-            notice('Periksa kembali kolom wajib yang belum diisi.', 'error');
+            notice('Periksa kembali kolom wajib yang belum diisi.', 'error', false, form.querySelector(':invalid'));
             return;
         }
         if (!form.elements.namedItem('latitude').value || !form.elements.namedItem('longitude').value) {
-            notice('Pilih titik lokasi kejadian pada peta atau gunakan tombol Lokasi Saya sebelum melanjutkan.', 'error');
+            notice('Pilih titik lokasi kejadian pada peta atau gunakan tombol Lokasi Saya sebelum melanjutkan.', 'error', false, validationTarget('latitude'));
             return;
         }
         const invalidCounts = ['injured', 'deceased'].some(name => {
@@ -213,7 +248,9 @@ export function bindReportSubmission(form, { timeoutMs = 30000 } = {}) {
             const outcome = classifyReportReply(response.status, payload);
             if (outcome.state === 'confirmed' || outcome.state === 'gone') terminal = outcome.state;
             if (outcome.state === 'session') blocked = true;
-            notice(outcome.text, outcome.state === 'confirmed' ? 'success' : 'error', outcome.state !== 'validation');
+            const validation = outcome.state === 'validation';
+            const field = validation ? Object.keys(payload?.errors ?? {}).map(validationTarget).find(Boolean) : null;
+            notice(outcome.text, outcome.state === 'confirmed' ? 'success' : 'error', !validation, field);
         } catch {
             notice(uncertain, 'error', true);
         } finally {

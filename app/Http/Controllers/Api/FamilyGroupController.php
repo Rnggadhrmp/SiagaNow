@@ -5,16 +5,20 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\FamilyGroup;
 use App\Models\FamilyMember;
+use App\Models\Shelter;
+use App\Models\User;
 use App\Services\FamilyParticipants;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class FamilyGroupController extends Controller
 {
@@ -22,12 +26,13 @@ class FamilyGroupController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json([
-            'data' => $request->user()->familyGroups()->with('members')->get()->map(fn (FamilyGroup $group) => [
+        return DB::transaction(fn () => response()->json([
+            'data' => $request->user()->familyGroups()->sharedLock()->with('members')->get()->map(fn (FamilyGroup $group) => [
                 ...$group->toArray(),
+                ...$group->managementData(),
                 'participants' => $this->participants->roster($group, $request->user()->id),
             ]),
-        ])->header('Cache-Control', 'private, no-store');
+        ])->header('Cache-Control', 'private, no-store'));
     }
 
     public function store(Request $request): JsonResponse
@@ -54,7 +59,9 @@ class FamilyGroupController extends Controller
             abort(500);
         }
 
-        return response()->json(['data' => $group->load('members')], 201);
+        return response()->json(['data' => [
+            ...$group->refresh()->load('members')->toArray(), ...$group->managementData(),
+        ]], 201);
     }
 
     private function ownerConflict(): JsonResponse
@@ -76,36 +83,138 @@ class FamilyGroupController extends Controller
 
     public function show(Request $request, FamilyGroup $familyGroup): JsonResponse
     {
-        $this->ensureOwner($request, $familyGroup);
-
-        return response()->json(['data' => $familyGroup->load('members')]);
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) {
+            return response()->json(['data' => [
+                ...$familyGroup->load('members')->toArray(), ...$familyGroup->managementData(),
+            ]]);
+        });
     }
 
     public function update(Request $request, FamilyGroup $familyGroup): JsonResponse
     {
-        $this->ensureOwner($request, $familyGroup);
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-        ]);
-        $familyGroup->update($validated);
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) use ($request) {
+            $validated = $request->validate([
+                'name' => ['required', 'string', 'max:120'],
+            ]);
+            $familyGroup->update($validated);
 
-        return response()->json(['data' => $familyGroup->load('members')]);
+            return response()->json(['data' => [
+                ...$familyGroup->load('members')->toArray(), ...$familyGroup->managementData(),
+            ]]);
+        });
     }
 
     public function destroy(Request $request, FamilyGroup $familyGroup): JsonResponse
     {
-        $this->ensureOwner($request, $familyGroup);
-        $familyGroup->delete();
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) {
+            $familyGroup->delete();
 
-        return response()->json(['message' => 'Grup keluarga dihapus.']);
+            return response()->json(['message' => 'Grup keluarga dihapus.']);
+        });
+    }
+
+    public function meetingPoint(Request $request, FamilyGroup $familyGroup): JsonResponse
+    {
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $group) use ($request) {
+            abort_unless($group->managementAvailable(), 503);
+            $data = $request->validate([
+                'shelter_id' => ['nullable', 'integer', 'min:1', 'prohibits:name,latitude,longitude'],
+                'name' => ['required_without:shelter_id', 'nullable', 'string', 'max:120'],
+                'latitude' => ['required_without:shelter_id', 'nullable', 'numeric', 'between:-90,90'],
+                'longitude' => ['required_without:shelter_id', 'nullable', 'numeric', 'between:-180,180'],
+            ]);
+            if (isset($data['shelter_id'])) {
+                $shelter = Shelter::query()->lockForUpdate()->find($data['shelter_id']);
+                if (! $shelter?->canNavigate()) {
+                    throw ValidationException::withMessages(['shelter_id' => 'Shelter belum dapat dijadikan titik kumpul.']);
+                }
+                $group->meeting_point = ['shelter_id' => $shelter->id];
+            } else {
+                $group->meeting_point = [
+                    'shelter_id' => null, 'name' => $data['name'],
+                    'latitude' => (float) $data['latitude'], 'longitude' => (float) $data['longitude'],
+                ];
+            }
+            abort_unless($group->save(), 500);
+
+            return response()->json(['data' => $group->meetingPointData()]);
+        });
+    }
+
+    public function leave(Request $request, FamilyGroup $familyGroup): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $familyGroup) {
+            $group = FamilyGroup::query()->lockForUpdate()->findOrFail($familyGroup->id);
+            $id = $request->user()->id;
+            abort_if($group->user_id === $id, 409, 'Alihkan kepemilikan grup sebelum keluar.');
+            $memberships = $group->members()->where('user_id', $id)->lockForUpdate()->get();
+            abort_if($memberships->isEmpty(), 404);
+            $request->validate(['confirm' => ['required', 'accepted']]);
+            // Revoke every legacy duplicate, including its check-in and contact consent.
+            if (Schema::hasTable('family_reports')) {
+                DB::table('family_reports')->where('family_group_id', $group->id)->where('user_id', $id)->delete();
+            }
+            foreach ($memberships as $membership) {
+                abort_unless($membership->delete(), 500);
+            }
+
+            return response()->json(['message' => 'Anda telah keluar dari grup keluarga.']);
+        });
+    }
+
+    public function transfer(Request $request, FamilyGroup $familyGroup): JsonResponse
+    {
+        try {
+            return $this->asOwner($request, $familyGroup, function (FamilyGroup $group) use ($request) {
+                $data = $request->validate([
+                    'confirm' => ['required', 'accepted'],
+                    'member_id' => ['required', 'integer', 'min:1'],
+                ]);
+                $target = $group->members()->lockForUpdate()->findOrFail($data['member_id']);
+                $next = $target->user_id;
+                abort_if(! $next || $next === $group->user_id ||
+                    ! User::whereKey($next)->where('account_status', 'active')->lockForUpdate()->first(),
+                    409, 'Pilih anggota yang terhubung dengan akun aktif.');
+                abort_if(FamilyGroup::where('user_id', $next)->exists(), 409, 'Anggota sudah memiliki grup keluarga.');
+                abort_if($group->members()->whereIn('user_id', [$next, $group->user_id])->count() !== 1,
+                    409, 'Periksa keanggotaan ganda sebelum mengalihkan kepemilikan.');
+
+                // Never recycle a member ID. Pending requests for that ID must not affect another account.
+                $former = $group->members()->make(['name' => mb_substr($request->user()->name, 0, 120)]);
+                $former->user_id = $group->user_id;
+                abort_unless($former->save(), 500);
+                if (Schema::hasTable('family_reports')) {
+                    $reports = DB::table('family_reports')->where('family_group_id', $group->id);
+                    (clone $reports)->where('user_id', $next)->where('family_member_id', $target->id)
+                        ->update(['family_member_id' => null]);
+                    (clone $reports)->where('user_id', $group->user_id)->whereNull('family_member_id')
+                        ->update(['family_member_id' => $former->id]);
+                }
+                abort_unless($target->delete(), 500);
+                $group->members()->whereNotNull('invite_code_hash')->update([
+                    'invite_code_hash' => null, 'invite_expires_at' => null,
+                ]);
+                $group->user_id = $next;
+                abort_unless($group->save(), 500);
+
+                return response()->json(['message' => 'Kepemilikan grup berhasil dialihkan.']);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($this->isOwnerConflict($exception)) {
+                return response()->json(['message' => 'Anggota sudah memiliki grup keluarga.'], 409);
+            }
+
+            throw $exception;
+        }
     }
 
     public function storeMember(Request $request, FamilyGroup $familyGroup): JsonResponse
     {
-        $this->ensureOwner($request, $familyGroup);
-        $member = $familyGroup->members()->create($this->validatedMember($request));
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) use ($request) {
+            $member = $familyGroup->members()->create($this->validatedMember($request));
 
-        return response()->json(['data' => $member], 201);
+            return response()->json(['data' => $member], 201);
+        });
     }
 
     public function updateMember(
@@ -113,11 +222,12 @@ class FamilyGroupController extends Controller
         FamilyGroup $familyGroup,
         FamilyMember $member,
     ): JsonResponse {
-        $this->ensureOwner($request, $familyGroup);
-        abort_unless($member->family_group_id === $familyGroup->id, 404);
-        $member->update($this->validatedMember($request));
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) use ($request, $member) {
+            $member = $familyGroup->members()->whereKey($member->id)->lockForUpdate()->firstOrFail();
+            $member->update($this->validatedMember($request));
 
-        return response()->json(['data' => $member]);
+            return response()->json(['data' => $member]);
+        });
     }
 
     public function destroyMember(
@@ -125,11 +235,12 @@ class FamilyGroupController extends Controller
         FamilyGroup $familyGroup,
         FamilyMember $member,
     ): JsonResponse {
-        $this->ensureOwner($request, $familyGroup);
-        abort_unless($member->family_group_id === $familyGroup->id, 404);
-        $member->delete();
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) use ($request, $member) {
+            $member = $familyGroup->members()->whereKey($member->id)->lockForUpdate()->firstOrFail();
+            $member->delete();
 
-        return response()->json(['message' => 'Anggota dihapus.']);
+            return response()->json(['message' => 'Anggota dihapus.']);
+        });
     }
 
     public function createInvitation(
@@ -137,19 +248,20 @@ class FamilyGroupController extends Controller
         FamilyGroup $familyGroup,
         FamilyMember $member,
     ): JsonResponse {
-        $this->ensureOwner($request, $familyGroup);
-        abort_unless($member->family_group_id === $familyGroup->id, 404);
-        abort_if($member->user_id !== null, 409, 'Anggota sudah terhubung ke akun.');
+        return $this->asOwner($request, $familyGroup, function (FamilyGroup $familyGroup) use ($request, $member) {
+            $member = $familyGroup->members()->whereKey($member->id)->lockForUpdate()->firstOrFail();
+            abort_if($member->user_id !== null, 409, 'Anggota sudah terhubung ke akun.');
 
-        $code = Str::random(48);
-        $expiresAt = Carbon::now('UTC')->addDay();
-        $member->invite_code_hash = hash('sha256', $code);
-        $member->invite_expires_at = $expiresAt;
-        $member->save();
+            $code = Str::random(48);
+            $expiresAt = Carbon::now('UTC')->addDay();
+            $member->invite_code_hash = hash('sha256', $code);
+            $member->invite_expires_at = $expiresAt;
+            $member->save();
 
-        return response()->json([
-            'data' => ['code' => $code, 'expires_at' => $expiresAt->toIso8601String()],
-        ], 201);
+            return response()->json([
+                'data' => ['code' => $code, 'expires_at' => $expiresAt->toIso8601String()],
+            ], 201);
+        });
     }
 
     public function acceptInvitation(Request $request): JsonResponse
@@ -167,7 +279,7 @@ class FamilyGroupController extends Controller
         );
         abort_if($member->user_id !== null && $member->user_id !== $request->user()->id, 409);
 
-        DB::transaction(function () use ($member, $request, $validated) {
+        return DB::transaction(function () use ($member, $request, $validated) {
             $group = FamilyGroup::query()->lockForUpdate()->findOrFail($member->family_group_id);
             $account = $request->user()->id;
             abort_if($group->user_id === $account || $group->members()->where('user_id', $account)->exists(),
@@ -184,29 +296,35 @@ class FamilyGroupController extends Controller
                     'invite_expires_at' => null,
                 ]);
             abort_unless($claimed === 1, 409, 'Undangan sudah digunakan atau tidak berlaku.');
-        });
-        $member->refresh();
 
-        return response()->json(['data' => $this->membershipData($member->load('familyGroup'))]);
+            return response()->json(['data' => $this->membershipData($member->refresh()->load('familyGroup'))])
+                ->header('Cache-Control', 'private, no-store');
+        });
     }
 
     public function memberships(Request $request): JsonResponse
     {
-        $memberships = FamilyMember::query()
-            ->with(['familyGroup.members'])
-            ->where('user_id', $request->user()->id)
-            ->orderBy('id')
-            ->get()
-            ->map(fn (FamilyMember $member) => $this->membershipData($member));
+        return DB::transaction(function () use ($request) {
+            $id = $request->user()->id;
+            $groups = FamilyGroup::query()->whereHas('members', fn ($query) => $query->where('user_id', $id))
+                ->orderBy('id')->sharedLock()->with('members')->get();
+            $memberships = $groups->flatMap(fn (FamilyGroup $group) => $group->members
+                ->whereStrict('user_id', $id)
+                ->map(fn (FamilyMember $member) => $this->membershipData($member->setRelation('familyGroup', $group))))
+                ->sortBy('id')->values();
 
-        return response()->json(['data' => $memberships])->header('Cache-Control', 'private, no-store');
+            return response()->json(['data' => $memberships])->header('Cache-Control', 'private, no-store');
+        });
     }
 
     public function checkIns(Request $request, FamilyGroup $familyGroup): JsonResponse
     {
-        $this->ensureCanViewCheckIns($request, $familyGroup);
+        return DB::transaction(function () use ($request, $familyGroup) {
+            $group = FamilyGroup::query()->lockForUpdate()->findOrFail($familyGroup->id);
+            $this->ensureCanViewCheckIns($request, $group);
 
-        return response()->json(['data' => $this->checkInData($familyGroup)]);
+            return response()->json(['data' => $this->checkInData($group)])->header('Cache-Control', 'private, no-store');
+        });
     }
 
     public function checkIn(Request $request, FamilyMember $member): JsonResponse
@@ -275,6 +393,8 @@ class FamilyGroupController extends Controller
 
     private function lockMember(FamilyMember $member): FamilyMember
     {
+        FamilyGroup::query()->lockForUpdate()->findOrFail($member->family_group_id);
+
         return $member->newQuery()->useWritePdo()->lockForUpdate()->findOrFail($member->getKey());
     }
 
@@ -290,7 +410,7 @@ class FamilyGroupController extends Controller
             'reminder_frequency_hours' => $member->reminder_frequency_hours,
             'reminder_timezone' => $member->reminder_timezone,
             'next_reminder_at' => $member->next_reminder_at?->toIso8601String(),
-            'group' => ['id' => $group->id, 'name' => $group->name],
+            'group' => ['id' => $group->id, 'name' => $group->name, ...$group->managementData()],
             'members' => $this->checkInData($group),
             'participants' => $this->participants->roster($group, $member->user_id),
         ];
@@ -345,8 +465,14 @@ class FamilyGroupController extends Controller
         ]);
     }
 
-    private function ensureOwner(Request $request, FamilyGroup $familyGroup): void
+    private function asOwner(Request $request, FamilyGroup $group, Closure $operation): JsonResponse
     {
-        abort_unless($familyGroup->user_id === $request->user()->id, 404);
+        // Route binding runs before this transaction. Recheck ownership after taking the lock.
+        return DB::transaction(function () use ($request, $group, $operation) {
+            $current = FamilyGroup::query()->lockForUpdate()->findOrFail($group->id);
+            abort_unless($current->user_id === $request->user()->id, 404);
+
+            return $operation($current)->header('Cache-Control', 'private, no-store');
+        });
     }
 }

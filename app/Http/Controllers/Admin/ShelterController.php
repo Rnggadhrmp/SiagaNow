@@ -35,6 +35,7 @@ class ShelterController extends Controller
     public function store(Request $request, AdminAuditLogger $audit): RedirectResponse
     {
         $data = $this->validated($request);
+        (new Shelter($data))->validateCapacity();
         $shelter = Shelter::create($data + ['verified_at' => null]);
         $audit->record($request, 'shelter.created', 'Data shelter ditambahkan sebagai belum terverifikasi.', $shelter);
 
@@ -61,6 +62,12 @@ class ShelterController extends Controller
         $data = $request->validate(['verified' => ['required', 'boolean'], 'revision' => VerificationRevision::INPUT_RULES]);
         $this->revisions->withLocked($shelter, function (Shelter $current) use ($request, $data, $audit): void {
             $this->revisions->requireCurrent($current, $data['revision']);
+            if ($data['verified']) {
+                $current->validateCapacity();
+                if ($current->isSimulation()) {
+                    throw ValidationException::withMessages(['verified' => 'Lokasi simulasi tidak dapat diverifikasi sebagai shelter.']);
+                }
+            }
             if ($data['verified'] && (blank($current->address)
                 || ! $this->revisions->validSource($current->source, $current->source_url)
                 || ! is_numeric($current->latitude) || abs((float) $current->latitude) > 90
@@ -79,15 +86,31 @@ class ShelterController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:5000'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'capacity' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'occupied' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'facilities_present' => ['sometimes', 'accepted'],
+            'facilities' => ['sometimes', 'array', 'list', 'max:'.count(Shelter::FACILITIES)],
+            'facilities.*' => ['required', 'string', 'distinct', Rule::in(Shelter::FACILITIES)],
             'status' => ['required', Rule::in(['unknown', 'open', 'closed'])],
             'source' => ['required', 'string', 'max:255'],
             'source_url' => ['nullable', 'url:http,https', 'max:2000'],
+        ], [
+            'occupied.*' => 'Jumlah penghuni harus berupa bilangan bulat dari nol hingga 10.000.000.',
+            'facilities.*' => 'Pilih fasilitas yang tersedia dalam daftar.',
         ]);
+        if (isset($data['facilities_present'])) {
+            $data['facilities'] ??= [];
+            unset($data['facilities_present']);
+        }
+        if (array_intersect(['occupied', 'facilities'], array_keys($data)) && ! Shelter::managementAvailable()) {
+            throw ValidationException::withMessages(['occupied' => 'Pengelolaan penghuni dan fasilitas belum tersedia.']);
+        }
+
+        return $data;
     }
 }

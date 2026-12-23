@@ -26,7 +26,7 @@ class MapsController extends \App\Http\Controllers\Controller
 
         try {
             $demoFixture = $this->usesDemoShelterFixture();
-            $shelters = $this->shelterCandidates($demoFixture)->get();
+            $shelters = $this->shelterCandidates($demoFixture)->get()->each->forMap();
             $disasterEvents = DisasterEvent::query()
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
@@ -42,7 +42,7 @@ class MapsController extends \App\Http\Controllers\Controller
         $training = app(ResidentTraining::class)->read();
         $usingDemoShelters = $training === null && $demoMode && ($this->usesDemoShelterFixture() || $shelters->isEmpty());
         if ($usingDemoShelters && $shelters->isEmpty()) {
-            $shelters = collect(config('siaganow.demo_shelters'));
+            $shelters = collect(config('siaganow.demo_shelters'))->map($this->demoDetails(...));
         }
 
         $hazards = $overlay->load();
@@ -95,15 +95,12 @@ class MapsController extends \App\Http\Controllers\Controller
                         $nested->where('name', 'like', "%{$query}%")
                             ->orWhere('address', 'like', "%{$query}%");
                     });
-                })
-                ->select([
-                    'id', 'name', 'address', 'latitude', 'longitude',
-                    'capacity', 'status', 'source', 'verified_at',
-                ]);
+                });
             $shelters = $locationSupplied
                 ? $ranking->nearest($candidates, (float) $validated['latitude'], (float) $validated['longitude'])
                 : $candidates->limit(ShelterDistanceRanking::LIMIT)->get();
-            $usingSimulation = $demoFixture && $shelters->isNotEmpty();
+            $shelters->each->forMap();
+            $usingSimulation = $shelters->isNotEmpty() && $shelters->every('is_simulation');
             if ($usingSimulation) {
                 $shelters->values()->each(function (Shelter $shelter, int $index): void {
                     $shelter->setAttribute('simulation', true);
@@ -130,7 +127,7 @@ class MapsController extends \App\Http\Controllers\Controller
                         ? url($shelter['image_path'])
                         : $this->simulationShelterImageUrl((string) ($shelter['name'] ?? ''), $index);
 
-                    return $shelter;
+                    return $this->demoDetails($shelter);
                 });
             $usingSimulation = $shelters->isNotEmpty();
         }
@@ -148,6 +145,14 @@ class MapsController extends \App\Http\Controllers\Controller
             'source' => $usingSimulation ? 'Data Simulasi SiagaNow' : 'Database SiagaNow',
             'demo_mode' => (bool) config('siaganow.demo_mode'),
         ], ! $databaseAvailable && ! $usingSimulation ? 503 : 200);
+    }
+
+    private function demoDetails(array $place): array
+    {
+        return [
+            ...$place, 'is_simulation' => true, 'simulation' => true, 'can_navigate' => false,
+            'verified_at' => null, 'updated_at' => null, 'occupied' => null, 'remaining' => null, 'facilities' => null,
+        ];
     }
 
     private function usesDemoShelterFixture(): bool
@@ -175,6 +180,9 @@ class MapsController extends \App\Http\Controllers\Controller
     {
         $query = Shelter::query()->whereBetween('latitude', [-90, 90])->whereBetween('longitude', [-180, 180]);
 
+        if (request()->attributes->has('visitor_scope')) {
+            return $query->where('status', 'simulation')->whereNull('verified_at');
+        }
         if ($demoFixture) {
             return $query->where('source', self::DEMO_SHELTER_SOURCE)->where('name', 'like', 'SIMULASI%');
         }

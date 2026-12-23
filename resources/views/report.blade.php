@@ -20,9 +20,6 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-
     <style>
         #report-map { height: 290px; width: 100%; z-index: 1; }
         .leaflet-container { font: inherit; }
@@ -31,7 +28,7 @@
             #report-map { height: 240px; }
         }
     </style>
-@vite(['resources/css/app.css', 'resources/js/app.js'])
+@vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/maps.js'])
 <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
 </head>
 <body data-page="report" class="min-h-screen">
@@ -43,21 +40,21 @@
 <main class="report-page" aria-label="Formulir Pelaporan Kejadian Bencana">
 
     <!-- Compact Operational Header Bar -->
-    <section class="report-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="report-page-title">
-        <div class="report-overview-copy">
-            <span class="report-overview-eyebrow">
+    <section class="sn-op-header bento-card" data-reveal data-reveal-delay="0" aria-labelledby="report-page-title">
+        <div class="sn-op-header-copy">
+            <span class="sn-op-eyebrow">
                 <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
                 Laporan Masyarakat · Sumatera Barat
             </span>
             <h1 id="report-page-title">Laporkan Kejadian</h1>
-            <p class="report-overview-sub">Bantu sampaikan informasi kejadian banjir atau tanah longsor dengan jelas berdasarkan kondisi yang benar-benar Anda ketahui.</p>
+            <p class="sn-op-sub">Bantu sampaikan informasi kejadian banjir atau tanah longsor dengan jelas berdasarkan kondisi yang benar-benar Anda ketahui.</p>
         </div>
-        <div class="report-overview-actions">
-            <span class="report-status-chip">
+        <div class="sn-op-actions">
+            <span class="sn-op-chip">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h3"/></svg>
                 Formulir Pelaporan
             </span>
-            <a class="report-header-btn" href="{{ route('report.status') }}">
+            <a class="sn-op-btn" href="{{ route('report.status') }}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
                 Lihat Laporan Saya
             </a>
@@ -96,7 +93,7 @@
                     </div>
 
                     <div class="report-map-frame">
-                        <div id="report-map" role="application" aria-label="Peta untuk memilih lokasi kejadian"></div>
+                        <div id="report-map" tabindex="0" role="application" aria-label="Peta untuk memilih lokasi kejadian"></div>
                     </div>
 
                     <div class="report-coords-row">
@@ -218,6 +215,12 @@
                     </div>
                 </section>
 
+                <template id="report-confirmation-icon">
+                    <svg class="sn-confirmation" aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" fill="none">
+                        <circle cx="16" cy="16" r="15" fill="currentColor" fill-opacity=".13"/>
+                        <path d="M8 16l5 5L24 10" pathLength="1" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </template>
                 <div id="form-message" class="report-form-message hidden" role="status" aria-live="polite"></div>
                 <a id="report-recovery-history" href="{{ route('report.status') }}" class="report-recovery-link" hidden>Lihat riwayat laporan</a>
                 <noscript><p class="report-noscript">Aktifkan JavaScript untuk mengirim laporan dengan kunci pengiriman.</p></noscript>
@@ -228,6 +231,14 @@
                 <p class="report-submission-note">Laporan yang tersimpan menunggu pemeriksaan. Pemeriksaan petugas tetap tersedia. Unggahan disimpan secara privat.</p>
             </form>
         </section>
+
+        <dialog id="evidence-preview" aria-labelledby="evidence-name">
+            <form method="dialog">
+                <h2 id="evidence-name"></h2>
+                <button class="sn-remove-file" aria-label="Tutup pratinjau" autofocus>×</button>
+            </form>
+            <img alt="">
+        </dialog>
 
         <!-- Right Sidebar: Status, Tips, Safety Notice -->
         <aside class="report-sidebar" aria-label="Status laporan dan panduan pelaporan">
@@ -301,8 +312,6 @@
 
 @include('partials.site-footer', ['footerContext' => 'Kesiapsiagaan Bencana Banjir dan Tanah Longsor'])
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script type="module" src="{{ asset('js/report-submission.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -313,15 +322,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const longitudeInput = document.getElementById('longitude');
     let map = null;
     let marker = null;
+    let camera;
+    let locationVersion = 0;
 
     function setLocation(lat, lon, source) {
+        ++locationVersion;
         latitudeInput.value = Number(lat).toFixed(6);
         longitudeInput.value = Number(lon).toFixed(6);
         coordinateText.textContent = Number(lat).toFixed(5) + ', ' + Number(lon).toFixed(5);
         if (map && window.L) {
             if (marker) map.removeLayer(marker);
-            marker = L.marker([lat, lon]).addTo(map).bindPopup('Lokasi kejadian yang dipilih').openPopup();
-            map.setView([lat, lon], 14);
+            marker = L.marker([lat, lon]).addTo(map).bindPopup('Lokasi kejadian yang dipilih');
+            if (camera) camera.focus([lat, lon], 14, () => marker?.openPopup());
+            else {
+                map.setView([lat, lon], 14, {animate: false});
+                marker.openPopup();
+            }
         }
         mapStatus.textContent = source || 'Lokasi dipilih. Pastikan titik sudah sesuai dengan kejadian.';
     }
@@ -329,6 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const mapEl = document.getElementById('report-map');
     if (mapEl && typeof L !== 'undefined') {
         map = L.map(mapEl).setView([-0.9471, 100.4172], 8);
+        camera = window.snMotion?.camera(map, () => { ++locationVersion; });
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             minZoom: 5, maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
@@ -347,9 +364,12 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         mapStatus.textContent = 'Meminta izin lokasi perangkat…';
+        const version = ++locationVersion;
         navigator.geolocation.getCurrentPosition(function (position) {
+            if (version !== locationVersion) return;
             setLocation(position.coords.latitude, position.coords.longitude, 'Lokasi perangkat ditandai. Pastikan titik sesuai dengan kejadian.');
         }, function (error) {
+            if (version !== locationVersion) return;
             const errors = {
                 1: 'Izin lokasi ditolak. Kamu dapat memilih titik langsung pada peta.',
                 2: 'Lokasi perangkat tidak berhasil ditentukan.',
@@ -383,10 +403,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const evidence = document.getElementById('evidence');
     const fileList = document.getElementById('file-list');
     const fileStatus = document.getElementById('file-status');
+    const preview = document.getElementById('evidence-preview');
+    preview.addEventListener('close', () => {
+        preview.querySelector('img').removeAttribute('src');
+        preview.querySelector('h2').textContent = '';
+    });
+    function releasePreviews() {
+        if (preview.open) preview.close();
+        for (const img of fileList.querySelectorAll('img')) URL.revokeObjectURL(img.src);
+        fileList.replaceChildren();
+    }
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm'];
     const maxFileSize = 10 * 1024 * 1024;
-    evidence.addEventListener('change', function () {
-        fileList.replaceChildren();
+    evidence.addEventListener('change', function (event) {
+        releasePreviews();
         const files = Array.from(evidence.files || []);
         const invalid = files.filter(file => !allowedTypes.includes(file.type) || file.size > maxFileSize);
         if (invalid.length) {
@@ -399,7 +429,7 @@ document.addEventListener('DOMContentLoaded', function () {
         fileStatus.textContent = files.length
             ? files.length + ' file dipilih. Lampiran akan diunggah secara privat saat formulir dikirim.'
             : 'Lampiran akan diunggah secara privat saat formulir dikirim.';
-        files.forEach(function (file) {
+        files.forEach(function (file, index) {
             const item = document.createElement('div');
             item.className = 'flex max-w-full items-center gap-2 rounded-lg border border-emerald-100 bg-white p-2 text-xs';
             if (file.type.startsWith('image/')) {
@@ -407,7 +437,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 img.className = 'preview-img';
                 img.alt = 'Pratinjau ' + file.name;
                 img.src = URL.createObjectURL(file);
-                item.appendChild(img);
+                if (preview.showModal) {
+                    const enlarge = document.createElement('button');
+                    enlarge.type = 'button';
+                    enlarge.setAttribute('aria-label', img.alt);
+                    enlarge.addEventListener('click', () => {
+                        preview.querySelector('h2').textContent = file.name;
+                        preview.querySelector('img').src = img.src;
+                        preview.showModal();
+                    });
+                    enlarge.append(img);
+                    item.append(enlarge);
+                } else item.appendChild(img);
             } else {
                 const videoIcon = document.createElement('span');
                 videoIcon.className = 'grid h-[68px] w-[68px] place-items-center rounded-lg bg-emerald-50 text-emerald-800';
@@ -418,7 +459,31 @@ document.addEventListener('DOMContentLoaded', function () {
             details.className = 'max-w-[180px] break-words';
             details.textContent = file.name + ' (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB)';
             item.appendChild(details);
+            if (typeof DataTransfer === 'function') {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'sn-remove-file';
+                remove.textContent = '×';
+                remove.setAttribute('aria-label', 'Hapus lampiran ' + file.name);
+                remove.addEventListener('click', () => {
+                    if (document.getElementById('submit-report').getAttribute('aria-busy') === 'true') return;
+                    const remaining = new DataTransfer();
+                    files.forEach((entry, i) => { if (i !== index) remaining.items.add(entry); });
+                    evidence.files = remaining.files;
+                    const height = fileList.offsetHeight;
+                    evidence.dispatchEvent(new Event('change', { bubbles: true }));
+                    const next = fileList.querySelectorAll('.sn-remove-file');
+                    (next[index] || next[index - 1] || evidence).focus({ preventScroll: true });
+                    // Keep the empty flex box visible only during its collapse.
+                    window.snMotion?.play(fileList, [
+                        { display: 'flex', height: height + 'px' },
+                        { display: 'flex', height: fileList.offsetHeight + 'px' },
+                    ]);
+                });
+                item.append(remove);
+            }
             fileList.appendChild(item);
+            if (event.isTrusted) window.snMotion?.play(item, [{opacity: .6, translate: '0 5px'}, {opacity: 1, translate: 'none'}]);
         });
     });
 
@@ -430,53 +495,20 @@ document.addEventListener('DOMContentLoaded', function () {
             coordinateText.textContent = 'Belum dipilih';
             mapStatus.textContent = 'Peta berpusat di Sumatera Barat. Pilih titik lokasi kejadian.';
             if (marker && map) { map.removeLayer(marker); marker = null; }
-            if (map) map.setView([-0.9471, 100.4172], 8);
+            ++locationVersion;
+            camera?.cancel();
+            if (map) map.setView([-0.9471, 100.4172], 8, {animate: false});
             document.getElementById('event-type').value = 'Banjir';
             document.getElementById('damage-level').value = 'Sedang';
             document.querySelectorAll('#event-type-options button, #damage-options button').forEach(function (button) {
                 const selected = button.dataset.value === (button.closest('#event-type-options') ? 'Banjir' : 'Sedang');
                 button.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
-            fileList.replaceChildren();
+            releasePreviews();
             fileStatus.textContent = 'Lampiran akan diunggah secara privat saat formulir dikirim.';
             fileStatus.classList.remove('text-red-700');
             descriptionCount.textContent = '0/3000';
         }, 0);
-    });
-});
-</script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-sn-other]').forEach(function (wrap) {
-            if (wrap.dataset.snInitialized === 'true') return;
-            wrap.dataset.snInitialized = 'true';
-        const trigger = wrap.querySelector('[data-sn-other-trigger]');
-        const panel = wrap.querySelector('[data-sn-other-panel]');
-        const chevron = wrap.querySelector('.sn-other-chevron');
-        if (!trigger || !panel || wrap.dataset.snInitialized === 'true') return;
-        wrap.dataset.snInitialized = 'true';
-
-        function closeMenu() {
-            panel.hidden = true;
-            trigger.setAttribute('aria-expanded', 'false');
-            if (chevron) chevron.style.transform = '';
-        }
-
-        trigger.addEventListener('click', function (event) {
-            event.stopPropagation();
-            const open = trigger.getAttribute('aria-expanded') !== 'true';
-            panel.hidden = !open;
-            trigger.setAttribute('aria-expanded', String(open));
-            if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-        });
-
-        document.addEventListener('click', function (event) {
-            if (!wrap.contains(event.target)) closeMenu();
-        });
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') { closeMenu(); trigger.focus(); }
-        });
     });
 });
 </script>

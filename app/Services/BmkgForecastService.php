@@ -79,6 +79,60 @@ class BmkgForecastService
         return $this->evaluate($snapshot, $adm4, $checkedAt ?? now());
     }
 
+    /** Real forecasts only. Coordinates are resolved before reaching BMKG. */
+    public function regional(string $code): array
+    {
+        $cache = Cache::store('file');
+        $key = 'bmkg_last_good_'.$code;
+        $now = now();
+        try {
+            $snapshot = $this->snapshot($code);
+            $result = $this->evaluate($snapshot, $code, $now);
+            if ($result['data_type'] !== 'actual' || empty($result['location'])) {
+                throw new UnexpectedValueException();
+            }
+            $cache->put($key, $snapshot, 86400);
+            $result['stale'] = false;
+        } catch (\Throwable) {
+            $result = $this->evaluate($cache->get($key), $code, $now);
+            if ($result['data_type'] !== 'actual') {
+                return $this->unavailable('Prakiraan BMKG belum tersedia. Coba lagi nanti.', $now);
+            }
+            $result['stale'] = true;
+        }
+
+        $zone = new DateTimeZone('Asia/Jakarta'); // Sumatera Barat
+        foreach ($result['forecasts'] as &$period) {
+            $local = (new DateTimeImmutable($period['utc_datetime']))->setTimezone($zone);
+            $analysis = $this->parseTimestamp($period['analysis_date'], new DateTimeZone('UTC'));
+            $period['local_datetime'] = $local->format(DATE_ATOM);
+            $type = match (strtolower(trim((string) $period['condition']))) {
+                'cerah' => 'clear',
+                'cerah berawan' => 'partly-cloudy',
+                'berawan', 'berawan tebal' => 'cloudy',
+                'hujan ringan', 'gerimis' => 'rain:3',
+                'hujan', 'hujan sedang' => 'rain:6',
+                'hujan lebat', 'hujan sangat lebat' => 'rain:10',
+                'hujan petir', 'hujan disertai petir', 'petir', 'badai', 'guntur' => 'storm',
+                default => 'unknown',
+            };
+            $night = (int) $local->format('G') < 6 || (int) $local->format('G') >= 18;
+            $period['symbol'] = $type.($night && in_array($type, ['clear', 'partly-cloudy', 'cloudy'], true) ? ':night' : '');
+            $period['valid_label'] = $local->format('d/m H:i').' WIB';
+            $period['analysis_utc'] = $analysis?->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM);
+            $period['updated_label'] = $analysis ? $analysis->setTimezone($zone)->format('d/m H:i').' WIB' : 'waktu tidak tersedia';
+        }
+        unset($period);
+        $result['current'] = $result['forecasts'][0];
+
+        return $result;
+    }
+
+    public function awaitingRegion(): array
+    {
+        return $this->unavailable('Pilih wilayah atau gunakan lokasi perangkat.', now());
+    }
+
     private function snapshot(string $adm4): mixed
     {
         $cache = Cache::store('file');
@@ -111,6 +165,18 @@ class BmkgForecastService
 
     private function fetch(string $adm4): array
     {
+        // Shared sliding window across regions, including legacy clients.
+        $cache = Cache::store('file');
+        $cache->lock('bmkg_window_lock', 3)->block(1, function () use ($cache) {
+            $now = microtime(true);
+            $times = array_filter($cache->get('bmkg_window', []), fn ($time) => $time > $now - 60);
+            if (count($times) >= 55) {
+                throw new UnexpectedValueException('Batas permintaan BMKG.');
+            }
+            $times[] = $now;
+            $cache->put('bmkg_window', array_values($times), 61);
+        });
+
         $response = Http::acceptJson()
             ->withUserAgent('SiagaNow/1.0 (public weather display)')
             ->withoutRedirecting()

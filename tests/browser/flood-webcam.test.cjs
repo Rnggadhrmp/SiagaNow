@@ -26,7 +26,7 @@ function harness(cameraError, secure = true, hooks = {}) {
     const timers = new Map();
     let timerId = 0;
     const context = {
-        document: {getElementById: node, createElement: id => node(`created-${id}`)},
+        document: {addEventListener: (name, fn) => { windowEvents[name] = fn; }, getElementById: node, createElement: id => node(`created-${id}`)},
         window: {isSecureContext: secure, addEventListener: (name, fn) => { windowEvents[name] = fn; }},
         navigator: {mediaDevices: {enumerateDevices: async () => [{kind:'videoinput', label:'Test camera', deviceId:'test'}],
             getUserMedia: async () => { if (cameraError) throw Object.assign(new Error('camera'), {name: cameraError}); return stream; }, addEventListener() {}}},
@@ -38,11 +38,11 @@ function harness(cameraError, secure = true, hooks = {}) {
                 {class_name:'staff_gauge', confidence:.85, bbox:[310,100,330,300]},
             ]} : feed}; return hooks.fetch ? hooks.fetch(url, options, response) : response; },
         setTimeout: fn => { timers.set(++timerId, fn); return timerId; },
-        clearTimeout: id => timers.delete(id), setInterval: () => 1, clearInterval() {},
+        clearTimeout: id => timers.delete(id), setInterval: fn => { windowEvents[fn.name] = fn; return 1; }, clearInterval() {},
         AbortController, AbortSignal, Date, performance, Option: function (text, value) {this.text = text; this.value = value;},
     };
     vm.runInNewContext(code, context);
-    return {node, track, trackEvents, requests, windowEvents, drawCalls, overlayCalls, timers};
+    return {document: context.document, node, track, trackEvents, requests, windowEvents, drawCalls, overlayCalls, timers};
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -189,4 +189,44 @@ test('transport failure stops only the current generation and revokes its grant'
     assert.equal(h.node('alert-status').textContent, 'UNKNOWN');
     assert.equal(h.timers.size, 0);
     assert.equal(h.requests.filter(request => request.url === '/stop').length, 1);
+});
+
+test('hiding stops the stream and polling, returning never restarts capture', async () => {
+    const h = harness();
+    await h.node('start-monitor').events.click();
+    await settle();
+    h.document.hidden = true;
+    h.windowEvents.visibilitychange();
+    await settle();
+    assert.equal(h.track.stopped, true);
+    assert.equal(h.requests.filter(r => r.url === '/stop').length, 1);
+    const count = h.requests.length;
+    await h.windowEvents.poll();
+    await h.windowEvents.health();
+    await h.node('start-monitor').events.click();
+    assert.equal(h.requests.length, count);
+    h.document.hidden = false;
+    h.windowEvents.visibilitychange();
+    await settle();
+    assert.equal(h.requests.length, count + 2);
+    assert.equal(h.node('webcam-video').srcObject, null);
+});
+
+test('a failed refresh clears stale confidence, value and badge styling', async () => {
+    let offline = false;
+    const h = harness(null, true, {fetch: async (url, options, response) => {
+        if (url !== '/data') return response;
+        if (offline) throw Error('offline');
+        const feed = await response.json();
+        return {ok: true, json: async () => ({...feed, status:'normal',
+            latest_observation:{confidence:0.9, water_level_cm:12}})};
+    }});
+    await settle();
+    assert.match(h.node('observation-info').textContent, /90.0%/);
+    offline = true;
+    await h.windowEvents.poll();
+    assert.equal(h.node('water-level').textContent, '—');
+    assert.equal(h.node('alert-status').textContent, 'UNKNOWN');
+    assert.equal(h.node('alert-status').className, 'status');
+    assert.doesNotMatch(h.node('observation-info').textContent, /90.0%/);
 });

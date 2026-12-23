@@ -62,12 +62,15 @@ class HomepageDataIsolationTest extends TestCase
                     && $events->firstWhere('location', 'Lokasi Uji')?->water_level_cm === 42.5
                     && $events->firstWhere('location', 'Lokasi tanpa pengukuran')?->water_level_cm === null;
             })
-            ->assertSee('Cuaca Fixture')->assertSee('Prakiraan BMKG')
+            ->assertDontSee('Cuaca Fixture')->assertSee('Pilih wilayah cuaca')
             ->assertSee('BPBD Sumatera Barat')->assertSee('https://bnpb.go.id/berita', false)
             ->assertSee(route('panduan-kesiapsiagaan'), false)
             ->assertDontSee('[SIMULASI] Feed peringatan banjir')
             ->assertDontSee('Lokasi sumber asing')->assertDontSee('Lokasi webcam')
             ->assertDontSee('Data simulasi banjir tidak dapat dimuat.')->assertDontSee('0 cm');
+        Http::assertNothingSent();
+        $this->postJson('/api/weather-local', ['code' => '13.71.01.1001'])->assertOk()
+            ->assertJsonPath('current.condition', 'Cuaca Fixture');
         Http::assertSentCount(1);
     }
 
@@ -89,7 +92,7 @@ class HomepageDataIsolationTest extends TestCase
         $this->forecast('2026-01-01T02:00:00Z');
         $this->event('Lokasi Uji', 'admin_manual_simulation', 42.5);
         Shelter::create([
-            'name' => 'Shelter Fixture',
+            'name' => 'Aula Padang Barat',
             'latitude' => -1.5,
             'longitude' => 100.5,
             'verified_at' => now(),
@@ -100,12 +103,14 @@ class HomepageDataIsolationTest extends TestCase
         $this->record('missing-column', $response);
         $response->assertOk()
             ->assertViewHas('manualFloodSimulations', fn ($events) => $events === null)
-            ->assertSee('Cuaca Fixture')->assertSee('Prakiraan BMKG')->assertSee('Lihat notifikasi')
-            ->assertSee('Shelter Fixture')
+            ->assertDontSee('Cuaca Fixture')->assertSee('Pilih wilayah cuaca')->assertSee('Lihat notifikasi')
+            ->assertSee('Aula Padang Barat')
             ->assertSee(route('panduan-kesiapsiagaan'), false)
             ->assertDontSee('[SIMULASI] Feed peringatan banjir')
             ->assertDontSee('Data simulasi banjir tidak dapat dimuat.')
             ->assertDontSee('Lokasi Uji')->assertDontSee('0 cm');
+        $this->postJson('/api/weather-local', ['code' => '13.71.01.1001'])->assertOk()
+            ->assertJsonPath('current.condition', 'Cuaca Fixture');
     }
 
     public function test_database_failure_uses_one_query_and_logs_no_exception_payload(): void

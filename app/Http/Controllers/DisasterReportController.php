@@ -19,6 +19,30 @@ use Throwable;
 
 class DisasterReportController extends Controller
 {
+    private const PUBLIC_FIELDS = [
+        'id', 'title', 'latitude', 'longitude', 'occurred_at', 'event_type', 'injured', 'deceased', 'damage_level', 'description', 'status', 'created_at',
+    ];
+
+    private function ownedReport(Request $request, int $report): DisasterReport
+    {
+        return DisasterReport::query()->where('user_id', $request->user()->id)
+            ->select(self::PUBLIC_FIELDS)->findOrFail($report);
+    }
+
+    public function apiDetail(Request $request, int $report): JsonResponse
+    {
+        return response()->json(['data' => $this->ownedReport($request, $report)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function detail(Request $request, int $report)
+    {
+        return response()->view('report-status', [
+            'reports' => collect([$this->ownedReport($request, $report)]),
+            'detail' => true,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function apiIndex(Request $request): JsonResponse
     {
         $parameters = $request->validate([
@@ -28,9 +52,7 @@ class DisasterReportController extends Controller
         $cursor = $this->historyCursor($parameters['cursor'] ?? null);
         $page = DisasterReport::query()
             ->where('user_id', $request->user()->id)
-            ->select([
-                'id', 'title', 'latitude', 'longitude', 'occurred_at', 'event_type', 'injured', 'deceased', 'damage_level', 'description', 'status', 'created_at',
-            ])
+            ->select(self::PUBLIC_FIELDS)
             ->selectRaw("COALESCE(created_at, '1000-01-01 00:00:00') as report_order_at")
             ->orderByDesc('report_order_at')
             ->orderByDesc('id')

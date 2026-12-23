@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\FloodNotificationCenter;
+use App\Services\ReportInbox;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -11,8 +12,23 @@ class NotificationCenterController extends Controller
 {
     public const WEB_PER_PAGE = 6;
 
-    public function index(Request $request, FloodNotificationCenter $center): View
+    public function index(Request $request, FloodNotificationCenter $center, ReportInbox $inbox): View
     {
+        $personal = $request->query('category') === 'reports';
+        $reports = $inbox->available() ? $inbox->owned($request->user()) : null;
+        $reportsUnread = $reports ? (clone $reports)->whereNull('read_at')->count() : 0;
+        $warningsUnread = $center->unreadCount($request->user());
+        $unreadCount = $reportsUnread + $warningsUnread;
+        $counts = compact('personal', 'reportsUnread', 'warningsUnread', 'unreadCount');
+        if ($personal) {
+            $paginator = $reports?->orderByDesc('id')->paginate(self::WEB_PER_PAGE)->withQueryString();
+            return view('notifications.index', $counts + [
+                'events' => $paginator?->getCollection() ?? collect(),
+                'paginator' => $paginator,
+                'currentPage' => $paginator?->currentPage(),
+                'cursor' => null, 'nextCursor' => null, 'previousCursor' => null,
+            ]);
+        }
         $cursor = $this->requestedCursor($request);
         if ($cursor !== null) {
             $page = $center->pageFor($request->user(), 30, $cursor);
@@ -24,7 +40,7 @@ class NotificationCenterController extends Controller
                 'cursor' => $cursor,
                 'nextCursor' => $page['next_cursor'],
                 'previousCursor' => $page['previous_cursor'],
-                'unreadCount' => $center->unreadCount($request->user()),
+                ...$counts,
             ]);
         }
 
@@ -37,8 +53,17 @@ class NotificationCenterController extends Controller
             'cursor' => null,
             'nextCursor' => null,
             'previousCursor' => null,
-            'unreadCount' => $center->unreadCount($request->user()),
+            ...$counts,
         ]);
+    }
+
+    public function readReport(Request $request, int $notice, ReportInbox $inbox): RedirectResponse
+    {
+        $inbox->markRead($request->user(), $notice);
+
+        return redirect()->route('notifications.index', [
+            'category' => 'reports', 'page' => $this->requestedPage($request) ?? 1,
+        ], 303);
     }
 
     public function show(Request $request, string $event, FloodNotificationCenter $center): View

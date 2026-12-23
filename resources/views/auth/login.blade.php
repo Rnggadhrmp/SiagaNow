@@ -109,6 +109,15 @@
 
                 <button type="submit" class="auth-submit auth-submit--login">Masuk</button>
             </form>
+            @if (\App\Http\Middleware\ExhibitionScope::enabled())
+                <div class="visitor-divider">atau</div>
+                <button type="button" id="visitor-login" class="auth-submit auth-submit--login">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
+                    <span>Masuk sebagai Pengunjung</span>
+                </button>
+                <p role="status" id="visitor-message"></p>
+                <script src="/js/visitor.js" defer></script>
+            @endif
         </div>
 
         <aside class="auth-welcome-panel" aria-label="Selamat datang di SiagaNow">

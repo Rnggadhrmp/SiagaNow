@@ -55,7 +55,7 @@
     </section>
 
     <!-- Hero Photo Frame + Documentation Gallery + Intro -->
-    <section class="edu-hero-bento bento-card" data-reveal data-reveal-delay="50" aria-label="Gambaran dan dokumentasi bencana banjir">
+    <section class="edu-hero-bento bento-card" data-reveal data-reveal-delay="50" aria-label="Gambaran dan ilustrasi bencana banjir">
         <figure class="edu-banner-frame">
             <img src="{{ asset('images/figma-dashboard-news.jpeg') }}" alt="Ilustrasi rumah terdampak banjir dari mockup SiagaNow; bukan dokumentasi kejadian terkini" loading="eager">
             <figcaption class="edu-banner-overlay">
@@ -65,13 +65,13 @@
             </figcaption>
         </figure>
 
-        <div class="edu-photo-gallery" aria-label="Foto dokumentasi bencana banjir">
+        <div class="edu-photo-gallery" aria-label="Ilustrasi banjir dan cuaca ekstrem">
             <figure class="edu-photo-card">
                 <div class="edu-photo-media">
-                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Flood_in_Katingan_Regency.jpg" alt="Kondisi banjir di Kabupaten Katingan, Kalimantan Tengah" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+                    <img src="{{ asset('images/banjir.webp') }}" width="990" height="390" alt="Ilustrasi genangan banjir di permukiman" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
                     <div class="edu-photo-unavailable" hidden role="status">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
-                        <span>Foto tidak dapat dimuat. <a href="https://commons.wikimedia.org/wiki/File:Flood_in_Katingan_Regency.jpg" target="_blank" rel="noopener noreferrer">Buka sumber foto ↗</a></span>
+                        <span>Ilustrasi tidak dapat dimuat. <a href="https://commons.wikimedia.org/wiki/File:Flood_in_Katingan_Regency.jpg" target="_blank" rel="noopener noreferrer">Lihat dokumentasi lain ↗</a></span>
                     </div>
                 </div>
                 <figcaption>
@@ -82,10 +82,10 @@
 
             <figure class="edu-photo-card">
                 <div class="edu-photo-media">
-                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Flood_in_Tanah_Laut_Regency.jpg" alt="Banjir di Kabupaten Tanah Laut, Kalimantan Selatan" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+                    <img src="{{ asset('images/cuaca_ekstrem.webp') }}" width="990" height="390" alt="Ilustrasi peringatan cuaca saat hujan deras" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
                     <div class="edu-photo-unavailable" hidden role="status">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
-                        <span>Foto tidak dapat dimuat. <a href="https://commons.wikimedia.org/wiki/File:Flood_in_Tanah_Laut_Regency.jpg" target="_blank" rel="noopener noreferrer">Buka sumber foto ↗</a></span>
+                        <span>Ilustrasi tidak dapat dimuat. <a href="https://commons.wikimedia.org/wiki/File:Flood_in_Tanah_Laut_Regency.jpg" target="_blank" rel="noopener noreferrer">Lihat dokumentasi lain ↗</a></span>
                     </div>
                 </div>
                 <figcaption>
@@ -95,7 +95,7 @@
             </figure>
         </div>
 
-        <p class="edu-photo-source">Foto ilustrasi dari aset mockup SiagaNow dan arsip dokumentasi Wikimedia; bukan dokumentasi atau informasi kondisi banjir secara langsung.</p>
+        <p class="edu-photo-source">Ilustrasi edukasi SiagaNow. Gambar tidak menunjukkan kondisi banjir terkini.</p>
 
         <div class="edu-intro-box">
             <span class="edu-icon-well edu-icon-well--teal" aria-hidden="true">

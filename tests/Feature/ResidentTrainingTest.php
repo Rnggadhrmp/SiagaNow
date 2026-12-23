@@ -23,6 +23,8 @@ class ResidentTrainingTest extends TestCase
         config(['siaganow.demo_mode' => true, 'siaganow.bmkg_adm4' => '']);
         $service = app(ResidentTraining::class);
         $this->assertNull($service->read());
+        $this->get('/')->assertOk()->assertDontSee('data-coverage', false)
+            ->assertDontSee('id="coverage-details"', false);
         $flag = storage_path('app/private/resident-training.sha256');
         mkdir(dirname($flag), 0700, true);
         file_put_contents($flag, 'invalid');
@@ -77,8 +79,12 @@ class ResidentTrainingTest extends TestCase
         $this->assertSame(82, $response->json('training.shelters.0.available'));
         $this->assertCount(4, $response->json('training.reports'));
         $this->assertCount(6, $response->json('training.notifications'));
-        $home = $this->get('/')->assertOk()->assertSee('Siaga Bencana, Selamat Bersama')->assertSee('65%')
-            ->assertSee('81%')->assertSee('12 km/jam')->assertSee('82 tempat tersedia')
+        $home = $this->get('/')->assertOk()->assertSee('Siaga Bencana, Selamat Bersama')->assertSee('Pilih wilayah cuaca')
+            ->assertDontSee('12 km/jam')->assertSee('82 tempat tersedia')
+            ->assertSee('aria-controls="coverage-details"', false)
+            ->assertSee('Sumatera Barat · rincian skenario')
+            ->assertSee('20 kejadian · 4 kecamatan')
+            ->assertDontSee('unpkg.com/leaflet')
             ->assertSee('121 cm')->assertSee('587')->assertSee('Muka air Batang Kandis naik')
             ->assertDontSee('Mode latihan')->assertDontSee('Materi latihan');
         $this->assertSame(1, substr_count($home->getContent(), 'id="sn-brand-name" class="sn-site-brand-name">SiagaNow</span>'));
@@ -105,7 +111,9 @@ class ResidentTrainingTest extends TestCase
         $this->getJson('/api/preparedness')->assertOk()->assertJsonCount(5, 'topics.tas.sections.1.items');
         $this->actingAs(User::factory()->create());
         $this->get('/report/status')->assertOk()->assertSee('Riwayat berikut adalah cerita fiksi');
-        $this->get('/notifications')->assertOk()->assertSee('Skenario SiagaNow')->assertSee('3 notifikasi belum dibaca')
+        // The personal badge counts operational notices only. The training list is separate.
+        $this->assertCount(3, collect($response->json('training.notifications'))->whereStrict('is_read', false));
+        $this->get('/notifications')->assertOk()->assertSee('Skenario SiagaNow')->assertSee('0 notifikasi belum dibaca')
             ->assertSee('Pemantauan Batang Kandis')->assertSee('Waspada')->assertDontSee('[SIMULASI]');
         $this->get('/risk-check')->assertOk()->assertSee('selectTrainingDistrict')->assertSee('Koto Tangah');
         config(['siaganow.demo_mode' => false]);

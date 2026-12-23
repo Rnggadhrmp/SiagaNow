@@ -96,8 +96,12 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.sent, [])
 
     def test_invalid_grant_contract_cannot_ingest(self):
-        self.claims['minimum_confidence'] = 2
-        self.assertEqual(self.post().status_code, 401)
+        for field, value in [('camera_source_id', True), ('minimum_confidence', True),
+                             ('minimum_confidence', False), ('minimum_confidence', 2)]:
+            old = self.claims[field]
+            self.claims[field] = value
+            self.assertEqual(self.post().status_code, 401)
+            self.claims[field] = old
         self.claims['minimum_confidence'] = .7
         self.claims['calibration'] = 'not-an-object'
         self.assertEqual(self.post().status_code, 401)

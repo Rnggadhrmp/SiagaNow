@@ -24,6 +24,7 @@ class AdminReportAuditConsistencyTest extends TestCase
             ->assertServerError();
 
         $this->assertSame('submitted', $report->fresh()->status);
+        $this->assertDatabaseCount('report_status_notifications', 0);
         $this->assertDatabaseMissing('admin_audit_logs', ['action' => 'report.status_changed', 'subject_id' => $report->id]);
     }
 
@@ -197,6 +198,27 @@ class AdminReportAuditConsistencyTest extends TestCase
         $this->getJson(route('api.reports.index'))->assertOk()
             ->assertJsonPath('data.0.status', 'rejected')->assertDontSee($reason)
             ->assertJsonMissingPath('data.0.reason');
+    }
+
+    public function test_report_notices_are_private_and_read_once(): void
+    {
+        $report = $this->reportAsOfficer();
+        $action = route('admin.reports.status', $report);
+        foreach (['under_review', 'verified', 'verified'] as $status) {
+            $this->patch($action, ['status' => $status, 'reason' => 'Catatan internal'])->assertSessionHasNoErrors();
+        }
+        $path = '/api/report-notifications';
+        $this->assertDatabaseCount('report_status_notifications', 2);
+        Sanctum::actingAs(User::findOrFail($report->user_id), ['mobile']);
+        $id = $this->getJson($path)->assertOk()->assertJsonPath('unread_count', 2)
+            ->assertJsonPath('data.0.status', 'verified')->assertDontSee('Catatan internal')->json('data.0.id');
+        Sanctum::actingAs(User::factory()->create(), ['mobile']);
+        $this->getJson($path)->assertJsonCount(0, 'data')->assertJsonPath('unread_count', 0);
+        $this->postJson("$path/$id/read")->assertNotFound();
+        Sanctum::actingAs(User::findOrFail($report->user_id), ['mobile']);
+        $this->postJson("$path/$id/read")->assertOk();
+        $this->postJson("$path/$id/read")->assertOk();
+        $this->getJson($path)->assertJsonPath('unread_count', 1);
     }
 
     private function reportAsOfficer(): DisasterReport

@@ -55,7 +55,7 @@ final class FamilyParticipants
 
         return [
             'safety_status' => $valid ? $report->safety_status : 'unknown',
-            'message' => $report->message ?? null,
+            'message' => $valid ? ($report->message ?? null) : null,
             'confirmed_at' => $confirmed?->toIso8601String(),
             'expires_at' => $expiry?->toIso8601String(),
         ];

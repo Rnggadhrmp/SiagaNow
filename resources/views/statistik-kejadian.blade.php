@@ -64,7 +64,13 @@
                 <span class="stats-status-pill">{{ $stats ? $stats['period_days'].' hari' : 'Belum tersedia' }}</span>
             </div>
             <p class="stats-kpi-label">Total Kejadian</p>
-            <p class="stats-kpi-value">{{ $stats['events'] ?? '—' }}</p>
+            <p class="stats-kpi-value">
+                @if(is_numeric($stats['events'] ?? null))
+                    <span data-countup data-countup-target="{{ (int) $stats['events'] }}">{{ number_format($stats['events'], 0, ',', '.') }}</span>
+                @else
+                    —
+                @endif
+            </p>
             <p class="stats-kpi-note">{{ $stats ? $stats['province'] : 'Belum ada rekap terverifikasi.' }}</p>
         </article>
 
@@ -76,7 +82,13 @@
                 <span class="stats-status-pill">{{ $stats ? $stats['period_days'].' hari' : 'Belum tersedia' }}</span>
             </div>
             <p class="stats-kpi-label">Kejadian Banjir</p>
-            <p class="stats-kpi-value">{{ $stats['by_type']['Banjir'] ?? '—' }}</p>
+            <p class="stats-kpi-value">
+                @if(is_numeric($stats['by_type']['Banjir'] ?? null))
+                    <span data-countup data-countup-target="{{ (int) $stats['by_type']['Banjir'] }}">{{ number_format($stats['by_type']['Banjir'], 0, ',', '.') }}</span>
+                @else
+                    —
+                @endif
+            </p>
             <p class="stats-kpi-note">{{ $stats ? $training['city'] : 'Belum ada rekap terverifikasi.' }}</p>
         </article>
 
@@ -88,7 +100,13 @@
                 <span class="stats-status-pill">{{ $stats ? $stats['period_days'].' hari' : 'Belum tersedia' }}</span>
             </div>
             <p class="stats-kpi-label">Kejadian Tanah Longsor</p>
-            <p class="stats-kpi-value">{{ $stats['by_type']['Longsor'] ?? '—' }}</p>
+            <p class="stats-kpi-value">
+                @if(is_numeric($stats['by_type']['Longsor'] ?? null))
+                    <span data-countup data-countup-target="{{ (int) $stats['by_type']['Longsor'] }}">{{ number_format($stats['by_type']['Longsor'], 0, ',', '.') }}</span>
+                @else
+                    —
+                @endif
+            </p>
             <p class="stats-kpi-note">{{ $stats ? $training['city'] : 'Belum ada rekap terverifikasi.' }}</p>
         </article>
     </section>

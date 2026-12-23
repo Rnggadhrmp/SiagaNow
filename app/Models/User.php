@@ -14,11 +14,39 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'phone', 'address', 'account_status'])]
-#[Hidden(['password', 'remember_token', 'auth_session_generation'])]
+#[Hidden(['password', 'remember_token', 'auth_session_generation', 'avatar_path'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    public function profileEditable(): bool
+    {
+        return array_key_exists('avatar_path', $this->getAttributes());
+    }
+
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/u', trim($this->name), flags: PREG_SPLIT_NO_EMPTY);
+        $first = mb_substr($words[0] ?? '?', 0, 1);
+        $last = count($words) > 1 ? mb_substr(end($words), 0, 1) : '';
+
+        return mb_strtoupper($first.$last);
+    }
+
+    public function avatarVersion(): ?string
+    {
+        return $this->avatar_path ? hash('sha256', $this->avatar_path) : null;
+    }
+
+    public function profileData(): array
+    {
+        return [
+            ...$this->only(['id', 'name', 'email', 'phone', 'address']),
+            'avatar_version' => $this->avatarVersion(),
+            'profile_editable' => $this->profileEditable(),
+        ];
+    }
 
     /**
      * Get the attributes that should be cast.

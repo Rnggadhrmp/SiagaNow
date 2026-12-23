@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ShelterController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\WebcamMonitoringController;
 use App\Http\Controllers\Admin\ManualFloodSimulationController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\DisasterReportController;
@@ -22,12 +23,11 @@ use App\Http\Controllers\NewsMediaController;
 use App\Http\Controllers\RiskCheckController;
 use App\Models\FloodAlertEvent;
 use App\Models\Shelter;
-use App\Services\BmkgForecastService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (BmkgForecastService $forecastService) {
+Route::get('/', function () {
     try {
         $featuredShelters = Shelter::query()
             ->whereNotNull('verified_at')
@@ -37,7 +37,8 @@ Route::get('/', function (BmkgForecastService $forecastService) {
             ->whereNotNull('longitude')
             ->latest('verified_at')
             ->limit(3)
-            ->get(['id', 'name', 'address', 'latitude', 'longitude', 'verified_at']);
+            ->get(['id', 'name', 'address', 'latitude', 'longitude', 'verified_at', 'source'])
+            ->reject(fn (Shelter $shelter) => $shelter->isSimulation());
         $shelterDatabaseAvailable = true;
     } catch (QueryException) {
         Log::warning('Homepage shelter query failed');
@@ -69,7 +70,6 @@ Route::get('/', function (BmkgForecastService $forecastService) {
         'demoMode' => (bool) config('siaganow.demo_mode'),
         'demoWeather' => config('siaganow.demo_weather'),
         'demoStatistics' => $training['statistics'] ?? config('siaganow.demo_statistics'),
-        'weatherForecast' => $forecastService->getForecast(),
         'featuredShelters' => $featuredShelters,
         'shelterDatabaseAvailable' => $shelterDatabaseAvailable,
         'manualFloodSimulations' => $manualFloodSimulations?->whereStrict('source', 'admin_manual_simulation'),
@@ -90,6 +90,15 @@ Route::get('/berita/{article:slug}', [NewsPublicController::class, 'show'])->nam
 Route::get('/media/berita/{article}', [NewsMediaController::class, 'published'])->whereNumber('article')->name('news.media');
 // Halaman yang memerlukan login
 Route::middleware(['auth', 'active.account'])->group(function () {
+    if (\App\Http\Middleware\ExhibitionScope::enabled()) {
+        Route::get('/keluarga', \App\Http\Controllers\Api\VisitorController::class)->name('family.index');
+        Route::get('/darurat', \App\Http\Controllers\Api\VisitorController::class)->name('emergency.index');
+        Route::post('/keluarga', [\App\Http\Controllers\Api\FamilyGroupController::class, 'store'])->name('family.create');
+        Route::post('/keluarga/{familyGroup}/anggota', [\App\Http\Controllers\Api\FamilyGroupController::class, 'storeMember'])->name('family.member');
+        Route::put('/keluarga/{familyGroup}/titik', [\App\Http\Controllers\Api\FamilyGroupController::class, 'meetingPoint'])->name('family.point');
+        Route::put('/keluarga/{familyGroup}/status', [\App\Http\Controllers\Api\FamilyParticipantController::class, 'safety'])
+            ->defaults('participant', 'owner')->name('family.safety');
+    }
     Route::get('/risk-check', [RiskCheckController::class, 'index'])
         ->name('risk-check');
 
@@ -105,15 +114,20 @@ Route::middleware(['auth', 'active.account'])->group(function () {
 
     Route::get('/report/status', [DisasterReportController::class, 'index'])
         ->name('report.status');
+    Route::get('/report/status/{report}', [DisasterReportController::class, 'detail'])->whereNumber('report')->name('report.detail');
 
     // Profil pengguna
     Route::get('/profil', function () {
         return view('profil');
     })->name('profil');
+    Route::post('/profil', [ProfileController::class, 'update'])->middleware('throttle:12,1')->name('profil.update');
+    Route::get('/profil/avatar', [ProfileController::class, 'avatar'])->name('profil.avatar');
 
     Route::get('/notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{event}', [NotificationCenterController::class, 'show'])->name('notifications.show');
     Route::post('/notifications/{event}/read', [NotificationCenterController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/reports/{notice}/read', [NotificationCenterController::class, 'readReport'])
+        ->whereNumber('notice')->name('notifications.report.read');
 });
 
 // Autentikasi untuk pengguna yang belum login

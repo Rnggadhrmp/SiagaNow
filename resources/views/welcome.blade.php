@@ -13,6 +13,10 @@
 
     <title>SiagaNow | Siaga Bencana, Selamat Bersama</title>
 
+    {{-- The news photo is above the fold only in the two-column layout. --}}
+    <link rel="preload" as="image" href="{{ asset('images/figma-dashboard-news.jpeg') }}"
+          media="(min-width: 1121px)" fetchpriority="high">
+
     <meta name="description" content="SiagaNow membantu masyarakat mendapatkan informasi kebencanaan, cuaca, shelter, dan kesiapsiagaan banjir serta tanah longsor.">
 
     <script>
@@ -217,7 +221,7 @@
 
             font-weight: 700;
 
-            transition: .2s ease;
+            transition: transform .2s ease, background-color .2s ease;
 
         }
 
@@ -1185,7 +1189,7 @@
 
     </style>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/maps.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 <link rel="stylesheet" href="{{ asset('css/siaganow-design.css') }}">
 </head>
 
@@ -1204,130 +1208,6 @@
     @include('partials.site-footer')
 
 </div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-
-<script>
-
-    document.addEventListener('DOMContentLoaded', function () {
-
-        const mapElement = document.getElementById('home-map');
-
-        if (!mapElement || typeof L === 'undefined') return;
-
-        const homeMap = L.map('home-map', {
-
-            scrollWheelZoom: false,
-
-            zoomControl: true
-
-        }).setView([-0.9471, 100.4172], 8);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
-
-            maxZoom: 19
-
-        }).addTo(homeMap);
-
-        // Penanda ini hanya menunjukkan pusat wilayah Sumatera Barat, bukan titik bahaya.
-
-        const centerPin = L.divIcon({
-
-            className: '',
-
-            html: '<div class="home-map-pin"><span>•</span></div>',
-
-            iconSize: [30, 30],
-
-            iconAnchor: [15, 30]
-
-        });
-
-        L.marker([-0.9471, 100.4172], { icon: centerPin })
-
-            .addTo(homeMap)
-
-            .bindPopup('<strong>Sumatera Barat</strong><br>Pusat tampilan peta');
-
-        setTimeout(function () { homeMap.invalidateSize(); }, 150);
-
-    });
-
-</script>
-
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    document.querySelectorAll('[data-sn-other]').forEach(function (wrap) {
-
-        if (wrap.dataset.snInitialized === 'true') return;
-
-        wrap.dataset.snInitialized = 'true';
-
-        const trigger = wrap.querySelector('[data-sn-other-trigger]');
-
-        const panel = wrap.querySelector('[data-sn-other-panel]');
-
-        const chevron = wrap.querySelector('.sn-other-chevron');
-
-        if (!trigger || !panel) return;
-
-        function closeMenu() {
-
-            panel.hidden = true;
-
-            trigger.setAttribute('aria-expanded', 'false');
-
-            if (chevron) chevron.style.transform = '';
-
-        }
-
-        trigger.addEventListener('click', function (event) {
-
-            event.stopPropagation();
-
-            const open = trigger.getAttribute('aria-expanded') !== 'true';
-
-            panel.hidden = !open;
-
-            trigger.setAttribute('aria-expanded', String(open));
-
-            if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-
-        });
-
-        document.addEventListener('click', function (event) {
-
-            if (!wrap.contains(event.target)) closeMenu();
-
-        });
-
-        document.addEventListener('keydown', function (event) {
-
-            if (event.key === 'Escape') {
-
-                closeMenu();
-
-                trigger.focus();
-
-            }
-
-        });
-
-        panel.addEventListener('click', function (event) {
-
-            if (event.target.closest('a')) closeMenu();
-
-        });
-
-    });
-
-});
-
-</script>
 
 </body>
 

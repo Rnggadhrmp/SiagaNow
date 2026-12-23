@@ -27,7 +27,7 @@ final class VerificationRevision
 
     private const MATERIAL_FIELDS = [
         HazardZone::class => ['name', 'hazard_type', 'severity', 'area_geojson', 'source', 'source_url'],
-        Shelter::class => ['name', 'address', 'latitude', 'longitude', 'capacity', 'status', 'source', 'source_url'],
+        Shelter::class => ['name', 'address', 'latitude', 'longitude', 'capacity', 'occupied', 'facilities', 'status', 'source', 'source_url'],
         AdminAlert::class => ['title', 'hazard_type', 'risk_level', 'affected_area', 'description',
             'area_geojson', 'source_name', 'source_url', 'starts_at', 'expires_at', 'is_simulation'],
         AffectedRoad::class => ['name', 'area_description', 'latitude', 'longitude', 'route_geojson',
@@ -80,6 +80,9 @@ final class VerificationRevision
         $this->withLocked($record, function (Model $locked) use ($request, $data, $audit, $action, $summary): void {
             $candidate = clone $locked;
             $candidate->fill($data);
+            if ($candidate instanceof Shelter) {
+                $candidate->validateCapacity();
+            }
             $before = $this->content($locked);
             $after = $this->content($candidate);
             $changes = array_filter($after, fn (string $value, string $field) => $value !== $before[$field], ARRAY_FILTER_USE_BOTH);

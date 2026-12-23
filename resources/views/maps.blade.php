@@ -49,21 +49,21 @@
 
 <main class="maps-page" aria-label="Peta Zona dan Evakuasi SiagaNow">
 
-    <section class="maps-overview bento-card" data-reveal data-reveal-delay="0" aria-labelledby="maps-title">
-        <div class="maps-overview-copy">
-            <span class="maps-overview-eyebrow">
+    <section class="sn-op-header bento-card" data-reveal data-reveal-delay="0" aria-labelledby="maps-title">
+        <div class="sn-op-header-copy">
+            <span class="sn-op-eyebrow">
                 <span class="sn-sonar-dot sn-sonar-dot--emerald" aria-hidden="true"></span>
                 Pemantauan Geospasial · Sumatera Barat
             </span>
             <h1 id="maps-title">Peta Zona dan Evakuasi</h1>
-            <p class="maps-overview-sub">Jelajahi peta interaktif wilayah Sumatera Barat, cari lokasi shelter, dan pantau ketersediaan lapisan zona bahaya.</p>
+            <p class="sn-op-sub">Jelajahi peta interaktif wilayah Sumatera Barat, cari lokasi shelter, dan pantau ketersediaan lapisan zona bahaya.</p>
         </div>
-        <div class="maps-overview-actions">
-            <span class="maps-region-chip">
+        <div class="sn-op-actions">
+            <span class="sn-op-chip">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 10.25c0 5.25-7.5 11.25-7.5 11.25s-7.5-6-7.5-11.25a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10.25" r="2.5"/></svg>
                 Sumatera Barat
             </span>
-            <a class="maps-action-btn maps-action-btn--primary" href="{{ route('risk-check') }}">
+            <a class="sn-op-btn" href="{{ route('risk-check') }}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.25v5.25c0 4.85 3.2 8.95 7.5 10.5 4.3-1.55 7.5-5.65 7.5-10.5V6.25L12 3Z"/><path d="M12 8.5v4"/><path d="M12 15.75h.01"/></svg>
                 Cek Risiko Rumah
             </a>
@@ -307,6 +307,18 @@ document.addEventListener('DOMContentLoaded', function () {
     let searchVersion = 0;
     let selected = null;
     let cameraVersion = 0;
+    let camera;
+    let pendingSearch;
+    const markers = new Map();
+    const resultId = place => place.id == null ? null : String(place.id);
+    const isSimulation = (place, simulated) => simulated || place.is_simulation || place.simulation || place.preview?.kind === 'illustration';
+
+    function shelterStatusText(place) {
+        if (place.status === 'closed') return 'Tutup';
+        if (place.status !== 'open') return 'Status belum diketahui';
+        if (place.capacity === 0 || place.remaining === 0) return 'Penuh';
+        return 'Buka';
+    }
 
     function add(parent, tag, text, className) {
         const el = document.createElement(tag);
@@ -338,6 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             const title = add(header, 'div', '');
             add(title, 'strong', place.name);
+            add(title, 'small', 'Simulasi · Bukan tujuan evakuasi');
             add(title, 'small', place.address);
             const state = capacity(place);
             popup.dataset.tone = state.tone;
@@ -363,10 +376,27 @@ document.addEventListener('DOMContentLoaded', function () {
             add(popup, 'small', 'Diperbarui ' + stamp + ' WIB');
             return popup;
         }
-        add(popup, 'strong', [place.name, place.address].filter(Boolean).join(' · '));
-        if (place.capacity != null) add(popup, 'p', 'Kapasitas ' + place.capacity + ' orang');
-        add(popup, 'p', simulated ? 'Skenario SiagaNow' : (place.source || 'Sumber belum dicatat') +
-            (place.verified_at ? ' · diverifikasi' : ' · belum diverifikasi'));
+        const simulation = isSimulation(place, simulated);
+        const amount = value => value == null ? 'belum diketahui' : value + ' orang';
+        add(popup, 'strong', place.name);
+        add(popup, 'small', simulation ? 'Simulasi · Bukan tujuan evakuasi'
+            : (place.verified_at ? 'Terverifikasi' : 'Belum diverifikasi'));
+        add(popup, 'small', place.address);
+        const point = coordinates(place);
+        if (point) add(popup, 'small', point.join(', '));
+        add(popup, 'strong', shelterStatusText(place), 'sn-preview-stock');
+        add(popup, 'div', 'Kapasitas ' + amount(place.capacity));
+        add(popup, 'div', 'Penghuni ' + amount(place.occupied));
+        add(popup, 'div', 'Sisa kapasitas ' + amount(place.remaining));
+        const facilities = Array.isArray(place.facilities)
+            ? place.facilities.join(', ') || 'tidak ada yang tercatat' : 'belum diketahui';
+        add(popup, 'div', 'Fasilitas: ' + facilities, 'sn-preview-facilities');
+        add(popup, 'small', 'Sumber: ' + (place.source || 'belum dicatat'));
+        if (place.source_url) add(popup, 'small', place.source_url);
+        const stamp = Date.parse(place.updated_at);
+        add(popup, 'small', Number.isFinite(stamp) ? 'Diperbarui ' + new Date(stamp).toLocaleString('id-ID', {
+            day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Jakarta'
+        }) + ' WIB' : 'Waktu pembaruan belum tersedia');
         return popup;
     }
 
@@ -378,14 +408,20 @@ document.addEventListener('DOMContentLoaded', function () {
             button.type = 'button';
             add(button, 'strong', place.name);
             const preview = place.preview?.kind === 'illustration';
-            add(button, 'small', preview ? capacity(place).text : place.address);
+            const simulation = isSimulation(place, simulated);
+            add(button, 'small', (simulation ? 'Simulasi · ' : '') + (preview ? capacity(place).text : shelterStatusText(place)));
+            if (!preview) add(button, 'small', place.address);
             if (preview) {
                 button.dataset.preview = place.id;
                 button.setAttribute('aria-pressed', String(selected === place.id));
             }
+            if (!preview && resultId(place) !== null) {
+                button.dataset.shelter = resultId(place);
+                button.setAttribute('aria-pressed', 'false');
+            }
             button.addEventListener('click', () => {
                 if (focusPlace) focusPlace(place, simulated);
-                else if (preview) button.replaceChildren(placeDetails(place, true));
+                else button.replaceChildren(placeDetails(place, simulation));
             });
         }
     }
@@ -393,6 +429,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (localPlaces.length) showResults(localPlaces, '', true);
     document.getElementById('shelter-search')?.addEventListener('submit', async event => {
         event.preventDefault();
+        camera?.cancel();
+        pendingSearch?.abort();
+        shelterStatus.removeAttribute('aria-busy');
         ++cameraVersion;
         const version = ++searchVersion;
         const query = document.getElementById('shelter').value.trim();
@@ -402,16 +441,25 @@ document.addEventListener('DOMContentLoaded', function () {
             showResults(matches, matches.length ? '' : 'Masukkan nama shelter atau wilayah.', true);
             return;
         }
-        showResults(matches, matches.length ? '' : 'Mencari shelter…', true);
+        if (matches.length || !shelterStatus.querySelector('button')) {
+            showResults(matches, matches.length ? '' : 'Mencari shelter…', true);
+        }
+        shelterStatus.setAttribute('aria-busy', 'true');
+        pendingSearch = new AbortController();
         try {
-            const response = await fetch('/api/shelters?' + new URLSearchParams({q: query}), {headers: {Accept: 'application/json'}});
+            const response = await fetch('/api/shelters?' + new URLSearchParams({q: query}), {headers: {Accept: 'application/json'}, signal: pendingSearch.signal});
             if (!response.ok) throw new Error();
             const result = await response.json();
             if (version !== searchVersion) return;
             const rows = [...matches, ...result.data];
-            showResults(rows, rows.length ? '' : result.message, result.data_type === 'simulation');
+            if (result.data.length || !matches.length) {
+                showResults(rows, rows.length ? '' : result.message, result.data_type === 'simulation');
+                window.snMotion?.play(shelterStatus, [{opacity: .78}, {opacity: 1}]);
+            }
         } catch {
             if (version === searchVersion && !matches.length) showResults([], 'Pencarian belum berhasil. Coba lagi.');
+        } finally {
+            if (version === searchVersion) shelterStatus.removeAttribute('aria-busy');
         }
     });
 
@@ -431,6 +479,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const map = L.map(mapEl, {
         scrollWheelZoom: true
     }).setView(sumbarCenter, 8);
+    camera = window.snMotion?.camera(map, () => { ++cameraVersion; });
+    function moveTo(point, zoom, ready) {
+        if (camera) camera.focus(point, zoom, ready);
+        else {
+            map.stop().closePopup().setView(point, zoom, {animate: false});
+            ready?.();
+        }
+    }
 
     window.SiagaNowHazardOverlay?.mount(L, map, @js($hazardOverlay['features']), {
         toggle: document.getElementById('hazard-overlay-toggle'),
@@ -488,12 +544,36 @@ document.addEventListener('DOMContentLoaded', function () {
         const lat = Number(place.latitude), lng = Number(place.longitude);
         return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
     }
-    shelters.forEach(place => {
+    function shelterMarker(place, simulated) {
         const point = coordinates(place);
-        if (point) L.marker(point).addTo(map).bindPopup(placeDetails(place, simulatedShelters));
-    });
-    function markSelected(id) {
+        if (!point) return null;
+        const id = resultId(place);
+        const content = placeDetails(place, simulated);
+        if (markers.has(id)) {
+            return markers.get(id).setLatLng(point).setPopupContent(content);
+        }
+        const marker = L.marker(point).addTo(map).bindPopup(content, {
+            className: 'sn-map-popup',
+            minWidth: Math.min(224, mapEl.clientWidth - 68),
+            maxWidth: Math.min(268, mapEl.clientWidth - 60),
+            maxHeight: Math.max(120, mapEl.clientHeight - 112),
+            autoPanPadding: [12, 18],
+        });
+        if (id !== null) markers.set(id, marker);
+        marker.on('click', () => {
+            ++cameraVersion;
+            camera?.cancel();
+            markSelected(null, id);
+        });
+        return marker;
+    }
+    shelters.forEach(place => shelterMarker(place, simulatedShelters));
+    function markSelected(id, realId = null) {
         selected = id;
+        markers.forEach((marker, key) => marker.getElement()?.classList.toggle('sn-selected', key === realId));
+        for (const button of shelterStatus.querySelectorAll('[data-shelter]')) {
+            button.setAttribute('aria-pressed', String(button.dataset.shelter === realId));
+        }
         previewMarkers.forEach((marker, key) => {
             marker.getElement()?.classList.toggle('is-selected', key === id);
             marker.setZIndexOffset(key === id ? 500 : 0);
@@ -506,6 +586,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const marker = previewMarkers.get(place.id);
         if (!marker) return;
         ++searchVersion;
+        pendingSearch?.abort();
+        shelterStatus.removeAttribute('aria-busy');
         const version = ++cameraVersion;
         if (fromMarker) {
             if (!Array.from(shelterStatus.querySelectorAll('[data-preview]')).some(el => el.dataset.preview === place.id)) {
@@ -520,8 +602,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (rect && (rect.top < 86 || rect.bottom > innerHeight)) {
             target.scrollIntoView({block: fromMarker ? 'nearest' : 'center', behavior: reduced() ? 'instant' : 'smooth'});
         }
-        map.stop().closePopup();
-        map.once('moveend', () => {
+        moveTo(marker.getLatLng(), 13, () => {
             if (version !== cameraVersion) return;
             L.popup({
                 className: 'sn-map-popup', offset: [0, -14],
@@ -530,7 +611,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 autoPanPadding: [12, 18],
             }).setLatLng(marker.getLatLng()).setContent(placeDetails(place, true)).openOn(map);
         });
-        map.flyTo(marker.getLatLng(), 13, {duration: .65, animate: !reduced()});
+
     }
 
     for (const place of localPlaces) {
@@ -558,30 +639,38 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     focusPlace = (place, simulated) => {
         if (place.preview?.kind === 'illustration') return selectPreview(place, false);
-        const point = coordinates(place);
-        if (!point) return;
-        ++cameraVersion;
-        markSelected(null);
-        map.stop().setView(point, 15);
-        L.popup().setLatLng(point).setContent(placeDetails(place, simulated)).openOn(map);
+        const marker = shelterMarker(place, simulated);
+        if (!marker) return;
+        const version = ++cameraVersion;
+        ++searchVersion;
+        pendingSearch?.abort();
+        shelterStatus.removeAttribute('aria-busy');
+        markSelected(null, resultId(place));
+        const bounds = mapEl.getBoundingClientRect();
+        if (bounds.top < 86 || bounds.bottom > innerHeight) {
+            mapEl.scrollIntoView({block: 'center', behavior: reduced() ? 'instant' : 'smooth'});
+        }
+        moveTo(marker.getLatLng(), 15, () => {
+            if (version === cameraVersion) marker.openPopup();
+        });
     };
 
     if (previewMarkers.size && !shelters.length) {
-        statusEl.textContent = previewMarkers.size + ' shelter di Kota Padang';
+        statusEl.textContent = previewMarkers.size + ' titik simulasi di Kota Padang';
     } else if (!simulatedShelters && shelters.length === 0) {
         statusEl.textContent = @js($databaseAvailable ? 'Belum ada lokasi shelter terverifikasi.' : 'Data shelter sementara tidak tersedia.');
-    } else if (!simulatedShelters) {
+    } else if (!simulatedShelters && !shelters.some(place => isSimulation(place, false))) {
         statusEl.textContent = 'Menampilkan ' + shelters.length +
             ' lokasi. Periksa sumber dan status verifikasi pada tiap penanda.';
     } else {
-        statusEl.textContent = 'Menampilkan penanda shelter di wilayah Padang.';
+        statusEl.textContent = 'Peta memuat lokasi simulasi. Jangan gunakan titik simulasi sebagai tujuan evakuasi.';
     }
     mapDataStatusMessage = statusEl.textContent;
 
     document.getElementById('reset-map')?.addEventListener('click', function () {
         ++cameraVersion;
         markSelected(null);
-        map.stop().closePopup().setView(sumbarCenter, 8);
+        moveTo(sumbarCenter, 8);
 
         statusEl.textContent = 'Peta difokuskan ke Sumatera Barat.';
     });
@@ -611,8 +700,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 userMarker = L.marker(latlng)
                     .addTo(map)
-                    .bindPopup('Perkiraan lokasi perangkat Anda')
-                    .openPopup();
+                    .bindPopup('Perkiraan lokasi perangkat Anda');
 
                 accuracyCircle = L.circle(latlng, {
                     radius: position.coords.accuracy,
@@ -622,7 +710,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     weight: 1
                 }).addTo(map);
 
-                map.setView(latlng, 14);
+                moveTo(latlng, 14, () => userMarker.openPopup());
 
                 statusEl.textContent =
                     'Lokasi perangkat ditampilkan. Lingkaran menunjukkan perkiraan akurasi, bukan batas zona risiko.';
@@ -651,46 +739,6 @@ document.addEventListener('DOMContentLoaded', function () {
         map.invalidateSize();
     });
 }, { once: true });
-</script>
-
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-sn-other]').forEach(function (wrap) {
-            if (wrap.dataset.snInitialized === 'true') return;
-            wrap.dataset.snInitialized = 'true';
-        const trigger = wrap.querySelector('[data-sn-other-trigger]');
-        const panel = wrap.querySelector('[data-sn-other-panel]');
-        const chevron = wrap.querySelector('.sn-other-chevron');
-        if (!trigger || !panel || wrap.dataset.snInitialized === 'true') return;
-        wrap.dataset.snInitialized = 'true';
-
-        function closeMenu() {
-            panel.hidden = true;
-            trigger.setAttribute('aria-expanded', 'false');
-            if (chevron) chevron.style.transform = '';
-        }
-
-        trigger.addEventListener('click', function (event) {
-            event.stopPropagation();
-            const open = trigger.getAttribute('aria-expanded') !== 'true';
-            panel.hidden = !open;
-            trigger.setAttribute('aria-expanded', String(open));
-            if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-        });
-
-        document.addEventListener('click', function (event) {
-            if (!wrap.contains(event.target)) closeMenu();
-        });
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                closeMenu();
-                trigger.focus();
-            }
-        });
-    });
-});
 </script>
 
 </body>
